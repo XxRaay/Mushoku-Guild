@@ -12,7 +12,9 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.FrontAndTop;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.JigsawBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -23,6 +25,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class GuildStructureBuilder {
     public static final ResourceLocation GUILD_HALL_ID = ResourceLocation.fromNamespaceAndPath("mushokuguild", "village/houses/guild_hall");
@@ -31,13 +34,13 @@ public class GuildStructureBuilder {
         try {
             StructureTemplate template = createGuildHallTemplate();
 
-            // Inject into structureTemplates cache of StructureTemplateManager
+            // Inject into structureRepository cache of StructureTemplateManager
             for (Field f : StructureTemplateManager.class.getDeclaredFields()) {
                 if (Map.class.isAssignableFrom(f.getType())) {
                     f.setAccessible(true);
                     @SuppressWarnings("unchecked")
-                    Map<ResourceLocation, StructureTemplate> map = (Map<ResourceLocation, StructureTemplate>) f.get(manager);
-                    map.put(GUILD_HALL_ID, template);
+                    Map<ResourceLocation, Optional<StructureTemplate>> map = (Map<ResourceLocation, Optional<StructureTemplate>>) f.get(manager);
+                    map.put(GUILD_HALL_ID, Optional.of(template));
                     MushokuGuildCommon.LOGGER.info("Registered dynamic guild_hall structure template successfully.");
                     break;
                 }
@@ -89,7 +92,20 @@ public class GuildStructureBuilder {
                     } else if (isEdge) {
                         // Entrance door at (4, 1..2, 0)
                         if (z == 0 && x == 4 && (y == 1 || y == 2)) {
-                            blocks.add(new StructureTemplate.StructureBlockInfo(new BlockPos(x, y, z), air, null));
+                            if (y == 1) {
+                                BlockState jigsawState = Blocks.JIGSAW.defaultBlockState()
+                                        .setValue(JigsawBlock.ORIENTATION, FrontAndTop.NORTH_UP);
+                                CompoundTag jigsawTag = new CompoundTag();
+                                jigsawTag.putString("id", "minecraft:jigsaw");
+                                jigsawTag.putString("name", "minecraft:building_entrance");
+                                jigsawTag.putString("target", "minecraft:building_entrance");
+                                jigsawTag.putString("pool", "minecraft:empty");
+                                jigsawTag.putString("final_state", "minecraft:air");
+                                jigsawTag.putString("joint", "aligned");
+                                blocks.add(new StructureTemplate.StructureBlockInfo(new BlockPos(x, y, z), jigsawState, jigsawTag));
+                            } else {
+                                blocks.add(new StructureTemplate.StructureBlockInfo(new BlockPos(x, y, z), air, null));
+                            }
                         } else if (y == 1) {
                             blocks.add(new StructureTemplate.StructureBlockInfo(new BlockPos(x, y, z), cobble, null));
                         } else if (y == 2 && (x == 2 || x == 6 || z == 2 || z == 6)) {
