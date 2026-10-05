@@ -264,26 +264,33 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
                             .text(Component.translatable("dialogue.mushokuguild.rename_party"))
                             .action(ChoiceAction.goTo("party_rename_menu")));
 
-                    // List candidates to invite
+                    // List candidates to invite: strictly players who are nearby (standing in/around the guild hall, within 16 blocks of the receptionist)
+                    double maxDistSq = 256.0;
                     List<ServerPlayer> candidates = new ArrayList<>(player.serverLevel().getPlayers(p ->
-                            p != player && !partyManager.isInParty(p.getUUID())));
+                            p != player && !partyManager.isInParty(p.getUUID()) && p.distanceToSqr(this) <= maxDistSq));
                     candidates.sort((p1, p2) -> Double.compare(p1.distanceToSqr(player), p2.distanceToSqr(player)));
 
-                    int count = 0;
-                    for (ServerPlayer candidate : candidates) {
-                        if (count++ >= 8) break;
-                        UUID pending = partyManager.getPendingInvite(candidate.getUUID());
-                        boolean alreadyInvited = pending != null && pending.equals(party.getId());
-                        n.choice("invite_" + candidate.getGameProfile().getName(), c -> c
-                                .text(Component.translatable(alreadyInvited ?
-                                        "dialogue.mushokuguild.invite_already_sent" :
-                                        "dialogue.mushokuguild.invite_candidate", candidate.getGameProfile().getName()))
-                                .condition(sp -> !alreadyInvited)
+                    if (candidates.isEmpty()) {
+                        n.choice("no_candidates", c -> c
+                                .text(Component.translatable("dialogue.mushokuguild.invite_no_nearby"))
+                                .condition(sp -> false)
                                 .visibleWhenDisabled(true)
-                                .action(ChoiceAction.run((sp, ctx) -> {
-                                    partyManager.invitePlayer(sp, candidate);
-                                    com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
-                                })));
+                                .disabledTooltip(Component.translatable("dialogue.mushokuguild.invite_no_nearby_tip")));
+                    } else {
+                        for (ServerPlayer candidate : candidates) {
+                            UUID pending = partyManager.getPendingInvite(candidate.getUUID());
+                            boolean alreadyInvited = pending != null && pending.equals(party.getId());
+                            n.choice("invite_" + candidate.getGameProfile().getName(), c -> c
+                                    .text(Component.translatable(alreadyInvited ?
+                                            "dialogue.mushokuguild.invite_already_sent" :
+                                            "dialogue.mushokuguild.invite_candidate", candidate.getGameProfile().getName()))
+                                    .condition(sp -> !alreadyInvited)
+                                    .visibleWhenDisabled(true)
+                                    .action(ChoiceAction.run((sp, ctx) -> {
+                                        partyManager.invitePlayer(sp, candidate);
+                                        com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
+                                    })));
+                        }
                     }
                 }
 
@@ -311,7 +318,10 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
                     "Клыки чёрного волка",
                     "Серебряный рассвет",
                     "Слепящий луч",
-                    "Всадники шторма"
+                    "Всадники шторма",
+                    "Крылья феникса",
+                    "Искатели лабиринта",
+                    "Северный ветер"
             };
 
             for (String preset : presets) {
@@ -323,12 +333,13 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
                         })));
             }
 
-            // Custom prompt via chat
-            n.choice("custom_name", c -> c
-                    .text(Component.translatable("dialogue.mushokuguild.party_rename_custom"))
+            // Option to reset name to default leader's name
+            String defaultName = "Отряд " + player.getGameProfile().getName();
+            n.choice("reset_default_name", c -> c
+                    .text(Component.literal("§7❖ " + defaultName))
                     .action(ChoiceAction.run((sp, ctx) -> {
-                        sp.sendSystemMessage(Component.translatable("message.mushokuguild.party_rename_prompt"));
-                        ChoiceAction.close().execute(sp, ctx);
+                        partyManager.renameParty(sp, defaultName);
+                        com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
                     })));
 
             n.choice("back_party", c -> c

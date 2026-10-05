@@ -85,8 +85,9 @@
   "dialogue.mushokuguild.reissue_card": "Восстановить утерянную карту авантюриста (Цена: 5 изумрудов)",
   "dialogue.mushokuguild.party_menu": "Управление отрядом авантюристов",
   "dialogue.mushokuguild.rename_party": "Переименовать отряд",
-  "dialogue.mushokuguild.party_rename_intro": "Выберите официальное наименование для вашего отряда или введите команду /party rename <название>:",
-  "dialogue.mushokuguild.party_rename_custom": "Своё название (в чате: /party rename)",
+  "dialogue.mushokuguild.party_rename_intro": "Выберите официальное наименование для вашего отряда из реестра гильдии:",
+  "dialogue.mushokuguild.invite_no_nearby": "Рядом нет свободных авантюристов",
+  "dialogue.mushokuguild.invite_no_nearby_tip": "Попросите спутников подойти к стойке гильдии, чтобы оформить отряд.",
   "dialogue.mushokuguild.goodbye": "До встречи.",
   "dialogue.mushokuguild.party_info_in": "Вы состоите в отряде '§6%s§f' (Лидер: §a%s§f). Участников: %s.",
   "dialogue.mushokuguild.party_info_none": "Вы не состоите в отряде. В гильдии искателей приключений объединение в отряд позволяет выполнять контракты вместе!",
@@ -122,7 +123,6 @@
 
   "message.mushokuguild.party_created": "§aОтряд '§e%s§a' успешно основан!",
   "message.mushokuguild.party_renamed": "§aОтряд переименован в: '§6%s§a'!",
-  "message.mushokuguild.party_rename_prompt": "§6[Гильдия] §eНажмите здесь, чтобы ввести название отряда: §b/party rename ",
   "message.mushokuguild.party_invite_sent": "§aПриглашение отправлено авантюристу §e%s",
   "message.mushokuguild.party_invite_received": "§eВас пригласили в отряд '§6%s§e'! Подойдите к регистратору гильдии, чтобы принять приглашение.",
   "message.mushokuguild.party_joined": "§aВы вступили в отряд '§6%s§a'!",
@@ -134,7 +134,6 @@
   "message.mushokuguild.notice_torn": "§eВы сорвали объявление с доски: §6[%s] %s§e! Отнесите его регистратору гильдии для официальной регистрации.",
   "message.mushokuguild.notice_returned": "§eЛисток задания §6'%s' §eвозвращён обратно на доску объявлений.",
 
-  "command.mushokuguild.party_help": "§6Команды отряда: /party create [имя], /party rename <имя>, /party invite <игрок>, /party accept, /party leave, /party info",
   "command.mushokuguild.spawn_hall_success": "§a[MushokuGuild] Здание Гильдии Искателей Приключений с регистратором Мирой успешно возведено на %s!",
   "command.mushokuguild.rank_set": "§a[MushokuGuild] Ранг авантюриста для %s изменён на %s.",
   "command.mushokuguild.debt_cleared": "§a[MushokuGuild] Штрафная задолженность для %s полностью аннулирована.",

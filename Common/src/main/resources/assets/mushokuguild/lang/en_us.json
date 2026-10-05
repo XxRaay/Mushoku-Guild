@@ -85,8 +85,9 @@
   "dialogue.mushokuguild.reissue_card": "Reissue lost adventurer card (Fee: 5 emeralds)",
   "dialogue.mushokuguild.party_menu": "Manage adventurer party",
   "dialogue.mushokuguild.rename_party": "Rename party",
-  "dialogue.mushokuguild.party_rename_intro": "Choose an official name for your party or use /party rename <name>:",
-  "dialogue.mushokuguild.party_rename_custom": "Custom name (in chat: /party rename)",
+  "dialogue.mushokuguild.party_rename_intro": "Choose an official name for your party from the guild register:",
+  "dialogue.mushokuguild.invite_no_nearby": "No available adventurers nearby",
+  "dialogue.mushokuguild.invite_no_nearby_tip": "Ask your companions to approach the guild reception desk to form a party.",
   "dialogue.mushokuguild.goodbye": "Farewell.",
   "dialogue.mushokuguild.party_info_in": "You are a member of party '§6%s§f' (Leader: §a%s§f). Members: %s.",
   "dialogue.mushokuguild.party_info_none": "You are not in a party. In the guild, forming a party allows tackling challenging contracts together!",
@@ -122,7 +123,6 @@
 
   "message.mushokuguild.party_created": "§aParty '§e%s§a' successfully founded!",
   "message.mushokuguild.party_renamed": "§aParty renamed to: '§6%s§a'!",
-  "message.mushokuguild.party_rename_prompt": "§6[Guild] §eClick here to enter party name: §b/party rename ",
   "message.mushokuguild.party_invite_sent": "§aInvitation sent to adventurer §e%s",
   "message.mushokuguild.party_invite_received": "§eYou have been invited to party '§6%s§e'! Speak to the guild receptionist to accept.",
   "message.mushokuguild.party_joined": "§aYou have joined party '§6%s§a'!",
@@ -134,7 +134,6 @@
   "message.mushokuguild.notice_torn": "§eYou took notice from the board: §6[%s] %s§e! Bring it to the guild receptionist for registration.",
   "message.mushokuguild.notice_returned": "§eQuest notice §6'%s' §ehas been returned to the board.",
 
-  "command.mushokuguild.party_help": "§6Party commands: /party create [name], /party rename <name>, /party invite <player>, /party accept, /party leave, /party info",
   "command.mushokuguild.spawn_hall_success": "§a[MushokuGuild] Adventurer's Guild Hall with receptionist Mira successfully erected at %s!",
   "command.mushokuguild.rank_set": "§a[MushokuGuild] Adventurer rank for %s updated to %s.",
   "command.mushokuguild.debt_cleared": "§a[MushokuGuild] Disciplinary debt for %s cleared.",
