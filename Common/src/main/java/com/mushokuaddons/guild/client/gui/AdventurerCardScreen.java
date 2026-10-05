@@ -1,8 +1,6 @@
 package com.mushokuaddons.guild.client.gui;
 
 import com.mushokuaddons.guild.network.OpenCardPacket;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -13,7 +11,6 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
-@Environment(EnvType.CLIENT)
 public class AdventurerCardScreen extends Screen {
     private final OpenCardPacket data;
 

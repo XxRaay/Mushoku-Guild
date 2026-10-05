@@ -6,11 +6,8 @@ import com.mushokuaddons.guild.client.hud.QuestTrackerHud;
 import com.mushokuaddons.guild.network.OpenCardPacket;
 import com.mushokuaddons.guild.network.OpenQuestBoardPacket;
 import com.mushokuaddons.guild.network.SyncActiveQuestPacket;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 
-@Environment(EnvType.CLIENT)
 public class ClientGuildPayloadHandler {
     public static void handleOpenCard(OpenCardPacket packet) {
         Minecraft.getInstance().setScreen(new AdventurerCardScreen(packet));

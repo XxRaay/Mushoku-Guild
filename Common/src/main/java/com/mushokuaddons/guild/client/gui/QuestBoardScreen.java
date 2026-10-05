@@ -3,8 +3,6 @@ package com.mushokuaddons.guild.client.gui;
 import com.mushokuaddons.guild.network.OpenQuestBoardPacket;
 import com.mushokuaddons.guild.network.TearNoticePacket;
 import dev.architectury.networking.NetworkManager;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,7 +16,6 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 
-@Environment(EnvType.CLIENT)
 public class QuestBoardScreen extends Screen {
     private final BlockPos boardPos;
     private final List<OpenQuestBoardPacket.BoardQuestEntry> quests;

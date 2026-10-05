@@ -1,12 +1,9 @@
 package com.mushokuaddons.guild.client.hud;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
-@Environment(EnvType.CLIENT)
 public class QuestTrackerHud {
     public static String questId = "";
     public static String title = "";

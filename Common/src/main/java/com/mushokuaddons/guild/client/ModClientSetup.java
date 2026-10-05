@@ -6,10 +6,6 @@ import com.mushokuaddons.guild.init.ModEntities;
 import dev.architectury.event.events.client.ClientGuiEvent;
 import dev.architectury.event.events.client.ClientTickEvent;
 import dev.architectury.registry.client.level.entity.EntityRendererRegistry;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-
-@Environment(EnvType.CLIENT)
 public class ModClientSetup {
     public static void register() {
         // Register HUD rendering on left of screen
