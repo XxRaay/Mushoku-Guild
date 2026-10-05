@@ -1,0 +1,15 @@
+{
+  "item.mushokuguild.adventurer_card": "Карта авантюриста",
+  "item.mushokuguild.quest_notice": "Листок задания",
+  "block.mushokuguild.quest_board": "Доска заданий гильдии",
+  "entity.mushokuguild.guild_receptionist": "Мира (Регистратор Гильдии)",
+  "itemGroup.mushoku_guild": "Mushoku Guild",
+  "rank.mushokuguild.f": "Новичок",
+  "rank.mushokuguild.e": "Начинающий",
+  "rank.mushokuguild.d": "Обычный",
+  "rank.mushokuguild.c": "Опытный",
+  "rank.mushokuguild.b": "Ветеран",
+  "rank.mushokuguild.a": "Элита",
+  "rank.mushokuguild.s": "Легенда",
+  "rank.mushokuguild.ss": "Мифический"
+}

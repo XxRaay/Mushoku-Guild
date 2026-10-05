@@ -1,0 +1,15 @@
+{
+  "item.mushokuguild.adventurer_card": "Adventurer Card",
+  "item.mushokuguild.quest_notice": "Quest Notice",
+  "block.mushokuguild.quest_board": "Guild Quest Board",
+  "entity.mushokuguild.guild_receptionist": "Mira (Guild Receptionist)",
+  "itemGroup.mushoku_guild": "Mushoku Guild",
+  "rank.mushokuguild.f": "Novice",
+  "rank.mushokuguild.e": "Beginner",
+  "rank.mushokuguild.d": "Standard",
+  "rank.mushokuguild.c": "Experienced",
+  "rank.mushokuguild.b": "Veteran",
+  "rank.mushokuguild.a": "Elite",
+  "rank.mushokuguild.s": "Legend",
+  "rank.mushokuguild.ss": "Mythic"
+}

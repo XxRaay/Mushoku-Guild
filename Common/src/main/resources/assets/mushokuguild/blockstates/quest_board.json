@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "mushokuguild:block/quest_board" },
+    "facing=south": { "model": "mushokuguild:block/quest_board", "y": 180 },
+    "facing=west": { "model": "mushokuguild:block/quest_board", "y": 270 },
+    "facing=east": { "model": "mushokuguild:block/quest_board", "y": 90 }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "mushokuguild",
+  "version": "${version}",
+  "name": "Mushoku Guild",
+  "description": "Adventurer's Guild addon for MushokuCraft in Minecraft 1.21.1",
+  "authors": [
+    "XxRaay"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.mushokuaddons.guild.fabric.MushokuGuildFabric"
+    ],
+    "client": [
+      "com.mushokuaddons.guild.fabric.client.MushokuGuildFabricClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.2",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "architectury": "*",
+    "mushokudialogue": "*"
+  }
+}
