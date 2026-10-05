@@ -31,6 +31,7 @@ public class MushokuGuildCommon {
         GuildNetworking.register();
         GuildGameEvents.register();
         GuildStructureInjector.register();
+        com.mushokuaddons.guild.command.GuildAdminCommands.register();
 
         LOGGER.info("Mushoku Guild Common initialized.");
     }

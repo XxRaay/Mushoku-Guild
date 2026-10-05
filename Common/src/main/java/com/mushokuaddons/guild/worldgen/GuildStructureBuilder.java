@@ -210,4 +210,88 @@ public class GuildStructureBuilder {
         template.load(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), templateTag);
         return template;
     }
+
+    public static void placeInWorld(net.minecraft.server.level.ServerLevel level, BlockPos origin) {
+        int width = 9;
+        int height = 5;
+        int length = 9;
+
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState cobble = Blocks.COBBLESTONE.defaultBlockState();
+        BlockState sprucePlanks = Blocks.SPRUCE_PLANKS.defaultBlockState();
+        BlockState oakLog = Blocks.OAK_LOG.defaultBlockState();
+        BlockState strippedOak = Blocks.STRIPPED_OAK_WOOD.defaultBlockState();
+        BlockState glass = Blocks.GLASS_PANE.defaultBlockState();
+        BlockState oakFence = Blocks.OAK_FENCE.defaultBlockState();
+        BlockState oakSlab = Blocks.OAK_SLAB.defaultBlockState();
+        BlockState lantern = Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
+        BlockState board = ModBlocks.QUEST_BOARD.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH);
+
+        for (int x = 0; x < width; x++) {
+            for (int z = 0; z < length; z++) {
+                BlockPos floorPos = origin.offset(x, 0, z);
+                if (x == 0 || x == width - 1 || z == 0 || z == length - 1) {
+                    level.setBlock(floorPos, cobble, 3);
+                } else {
+                    level.setBlock(floorPos, sprucePlanks, 3);
+                }
+
+                BlockPos roofPos = origin.offset(x, 4, z);
+                level.setBlock(roofPos, sprucePlanks, 3);
+
+                for (int y = 1; y < 4; y++) {
+                    BlockPos p = origin.offset(x, y, z);
+                    boolean isCorner = (x == 0 || x == width - 1) && (z == 0 || z == length - 1);
+                    boolean isEdge = (x == 0 || x == width - 1 || z == 0 || z == length - 1);
+
+                    if (isCorner) {
+                        level.setBlock(p, oakLog, 3);
+                    } else if (isEdge) {
+                        if (z == 0 && x == 4 && (y == 1 || y == 2)) {
+                            level.setBlock(p, air, 3);
+                        } else if (y == 1) {
+                            level.setBlock(p, cobble, 3);
+                        } else if (y == 2 && (x == 2 || x == 6 || z == 2 || z == 6)) {
+                            level.setBlock(p, glass, 3);
+                        } else {
+                            level.setBlock(p, strippedOak, 3);
+                        }
+                    } else {
+                        if (y == 1) {
+                            if (z == 5 && (x >= 3 && x <= 5)) {
+                                level.setBlock(p, oakSlab, 3);
+                            } else if ((x == 2 || x == 6) && (z == 2)) {
+                                level.setBlock(p, oakFence, 3);
+                            } else {
+                                level.setBlock(p, air, 3);
+                            }
+                        } else if (y == 2) {
+                            if (x == 6 && z == 5) {
+                                level.setBlock(p, board, 3);
+                                if (level.getBlockEntity(p) instanceof com.mushokuaddons.guild.block.QuestBoardBlockEntity qbe) {
+                                    qbe.refreshQuests();
+                                }
+                            } else {
+                                level.setBlock(p, air, 3);
+                            }
+                        } else if (y == 3) {
+                            if ((x == 3 && z == 3) || (x == 5 && z == 6)) {
+                                level.setBlock(p, lantern, 3);
+                            } else {
+                                level.setBlock(p, air, 3);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Spawn Guild Receptionist Entity Mira
+        com.mushokuaddons.guild.entity.GuildReceptionistEntity receptionist =
+                new com.mushokuaddons.guild.entity.GuildReceptionistEntity(ModEntities.GUILD_RECEPTIONIST.get(), level);
+        receptionist.setPos(origin.getX() + 4.5, origin.getY() + 1.0, origin.getZ() + 6.5);
+        receptionist.setYRot(180.0f);
+        receptionist.setPersistenceRequired();
+        level.addFreshEntity(receptionist);
+    }
 }

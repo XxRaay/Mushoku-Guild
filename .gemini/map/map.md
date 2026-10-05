@@ -40,6 +40,8 @@ MushokuGuild/
 ├── Common/                                             # Ядро аддона (кроссплатформенный код)
 │   ├── src/main/java/com/mushokuaddons/guild/
 │   │   ├── MushokuGuildCommon.java                     # Общая точка инициализации
+│   │   ├── command/                                    # Консольные команды
+│   │   │   └── GuildAdminCommands.java                 # Админ-команды (/guild spawn_hall, rank, debt, quest)
 │   │   ├── adventurer/                                 # Данные игрока, ранги и отряды
 │   │   │   ├── AdventurerRank.java                     # Перечисление рангов F..SS, цвета, правила доступности [Rank ± 1]
 │   │   │   ├── GuildParty.java                         # Модель отряда, вычисление эффективного ранга по сильнейшему бойцу
@@ -125,4 +127,8 @@ MushokuGuild/
 ---
 
 ## 5. Журнал структурных изменений
-- **2026-10-05:** Первоначальное создание архитектурной карты мода MushokuGuild.
+- **2026-10-05 (v1.1):**
+  - Реализованы консольные команды администратора `GuildAdminCommands` (`/guild spawn_hall`, `/spawn_guild_hall`, `/guild rank set/get`, `/guild debt clear`, `/guild quest complete/reset`).
+  - Добавлена процедурная сборка здания гильдии с NPC Мирой, доской заданий, стойкой и освещением (`GuildStructureBuilder`).
+  - Внедрена полная поддержка двуязычной локализации (русский `ru_ru.json` и английский `en_us.json`) для всех интерфейсов, диалогов, предметов, рангов и HUD-элементов.
+- **2026-10-05 (v1.0):** Первоначальное создание архитектурной карты мода MushokuGuild.

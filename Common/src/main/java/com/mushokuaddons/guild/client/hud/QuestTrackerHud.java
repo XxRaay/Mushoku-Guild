@@ -62,7 +62,7 @@ public class QuestTrackerHud {
         graphics.fill(barX + 1, barY + 1, barX + fillWidth - 1, barY + barHeight - 1, fillCol);
 
         // Progress Text
-        String progressStr = isCompleted ? "§aВыполнено!" : (currentProgress + " / " + targetCount);
+        String progressStr = isCompleted ? "§a" + net.minecraft.network.chat.Component.translatable("hud.mushokuguild.quest.completed").getString() : (currentProgress + " / " + targetCount);
         graphics.drawString(font, progressStr, barX + barWidth - font.width(progressStr) - 2, barY + 10, 0xFFE0E0E0, false);
 
         // Timer or Status line
@@ -76,9 +76,9 @@ public class QuestTrackerHud {
             String timerStr = timeCol + "⏳ " + String.format("%02d:%02d", mins, secs);
             graphics.drawString(font, timerStr, x + 8, bottomY, 0xFFFFFFFF, false);
         } else if (isCompleted) {
-            graphics.drawString(font, "§a✔ Вернитесь к Мире", x + 8, bottomY, 0xFF81C784, false);
+            graphics.drawString(font, "§a" + net.minecraft.network.chat.Component.translatable("hud.mushokuguild.quest.return_mira").getString(), x + 8, bottomY, 0xFF81C784, false);
         } else {
-            graphics.drawString(font, "§7Штраф: §c-" + penaltyEmeralds + " из.", x + 8, bottomY, 0xFFAAAAAA, false);
+            graphics.drawString(font, "§7" + net.minecraft.network.chat.Component.translatable("hud.mushokuguild.quest.penalty", penaltyEmeralds).getString(), x + 8, bottomY, 0xFFAAAAAA, false);
         }
     }
 

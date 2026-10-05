@@ -23,7 +23,7 @@ public class AdventurerCardScreen extends Screen {
     private int cardY;
 
     public AdventurerCardScreen(OpenCardPacket data) {
-        super(Component.literal("Гильдейская карта авантюриста"));
+        super(Component.translatable("gui.mushokuguild.card.screen_title"));
         this.data = data;
     }
 
@@ -55,7 +55,8 @@ public class AdventurerCardScreen extends Screen {
 
         // Guild Header
         int headerY = cardY + 10;
-        graphics.drawCenteredString(this.font, "§6❖ ГИЛЬДИЯ ИСКАТЕЛЕЙ ПРИКЛЮЧЕНИЙ ❖", cardX + cardWidth / 2, headerY, 0xFFFFE082);
+        Component headerComp = Component.translatable("gui.mushokuguild.card.header");
+        graphics.drawCenteredString(this.font, headerComp, cardX + cardWidth / 2, headerY, 0xFFFFE082);
         graphics.fill(cardX + 16, headerY + 12, cardX + cardWidth - 16, headerY + 13, 0x55B8860B);
 
         // Rank Badge Plate (Top Right)
@@ -63,25 +64,26 @@ public class AdventurerCardScreen extends Screen {
         int badgeY = cardY + 28;
         graphics.fill(badgeX, badgeY, badgeX + 60, badgeY + 48, 0xFF221C16);
         graphics.renderOutline(badgeX, badgeY, 60, 48, 0xFFD4AF37);
-        graphics.drawCenteredString(this.font, "§7РАНГ", badgeX + 30, badgeY + 5, 0xFFAAAAAA);
+        graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.card.rank_label"), badgeX + 30, badgeY + 5, 0xFFAAAAAA);
         graphics.drawCenteredString(this.font, "§l" + data.rankLetter(), badgeX + 30, badgeY + 18, 0xFFFFD700);
-        graphics.drawCenteredString(this.font, "§8" + data.rankTitle(), badgeX + 30, badgeY + 34, 0xFFCCCCCC);
+        Component rankTitleComp = Component.translatable("rank.mushokuguild." + data.rankLetter().toLowerCase());
+        graphics.drawCenteredString(this.font, rankTitleComp, badgeX + 30, badgeY + 34, 0xFFCCCCCC);
 
         // Adventurer Info (Top Left)
         int infoX = cardX + 18;
         int infoY = cardY + 28;
-        graphics.drawString(this.font, "§7Авантюрист: §f§l" + data.playerName(), infoX, infoY, 0xFFFFFFFF, false);
-        graphics.drawString(this.font, "§7Отряд: §6" + data.partyName(), infoX, infoY + 13, 0xFFE0E0E0, false);
-        graphics.drawString(this.font, "§7Ранг отряда: §e[" + data.effectiveRankLetter() + "]", infoX, infoY + 26, 0xFFE0E0E0, false);
+        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.adventurer").append("§f§l" + data.playerName()), infoX, infoY, 0xFFFFFFFF, false);
+        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.party").append("§6" + data.partyName()), infoX, infoY + 13, 0xFFE0E0E0, false);
+        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.party_rank").append("§e[" + data.effectiveRankLetter() + "]"), infoX, infoY + 26, 0xFFE0E0E0, false);
 
         // Party members
         if (!data.partyMembers().isEmpty()) {
-            StringBuilder membersStr = new StringBuilder("§8Состав: ");
+            StringBuilder membersStr = new StringBuilder();
             for (int i = 0; i < Math.min(3, data.partyMembers().size()); i++) {
                 membersStr.append(data.partyMembers().get(i)).append(" ");
             }
             if (data.partyMembers().size() > 3) membersStr.append("...");
-            graphics.drawString(this.font, membersStr.toString(), infoX, infoY + 39, 0xFF888888, false);
+            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.party_members").append("§7" + membersStr), infoX, infoY + 39, 0xFF888888, false);
         }
 
         // Section Separator
@@ -89,8 +91,10 @@ public class AdventurerCardScreen extends Screen {
         graphics.fill(cardX + 16, sepY, cardX + cardWidth - 16, sepY + 1, 0x44B8860B);
 
         // Track Record Header (Послужной список)
-        graphics.drawString(this.font, "§e§lПОСЛУЖНОЙ СПИСОК", infoX, sepY + 6, 0xFFFFE082, false);
-        graphics.drawString(this.font, "§aУспешно: " + data.totalCompleted() + " §7| §cПровалено: " + data.totalFailed(), cardX + cardWidth - 140, sepY + 6, 0xFFFFFFFF, false);
+        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.track_record"), infoX, sepY + 6, 0xFFFFE082, false);
+        Component compCount = Component.translatable("gui.mushokuguild.card.completed_count", data.totalCompleted());
+        Component failCount = Component.translatable("gui.mushokuguild.card.failed_count", data.totalFailed());
+        graphics.drawString(this.font, Component.literal("§a").append(compCount).append(" §7| §c").append(failCount), cardX + cardWidth - 145, sepY + 6, 0xFFFFFFFF, false);
 
         // Rank Breakdown Grid
         int gridY = sepY + 20;
@@ -113,7 +117,7 @@ public class AdventurerCardScreen extends Screen {
         if (data.penaltyDebt() > 0) {
             graphics.fill(cardX + 16, gridY + 30, cardX + cardWidth - 16, gridY + 44, 0x55880000);
             graphics.renderOutline(cardX + 16, gridY + 30, cardWidth - 32, 14, 0xFFAA2222);
-            graphics.drawString(this.font, "§c⚠ Штрафная задолженность перед гильдией: §e" + data.penaltyDebt() + " изумрудов", cardX + 22, gridY + 33, 0xFFFF6666, false);
+            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.debt_warning", data.penaltyDebt()), cardX + 22, gridY + 33, 0xFFFF6666, false);
         }
 
         // Mana & Blood Bond Seal Plate (Bottom)
@@ -122,8 +126,8 @@ public class AdventurerCardScreen extends Screen {
         graphics.renderOutline(cardX + 16, sealY, cardWidth - 32, 36, 0xFF8B0000); // Crimson Blood Border
         graphics.renderOutline(cardX + 18, sealY + 2, cardWidth - 36, 32, 0xFF1E90FF); // Cyan Mana Inner Border
 
-        graphics.drawCenteredString(this.font, "§4◆ §bПЕЧАТЬ КРОВИ И РЕЗОНАНС МАНЫ §4◆", cardX + cardWidth / 2, sealY + 6, 0xFF00FFFF);
-        graphics.drawCenteredString(this.font, "§8Идентификатор: §7" + data.manaSignature(), cardX + cardWidth / 2, sealY + 19, 0xFFAAAAAA);
+        graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.card.seal"), cardX + cardWidth / 2, sealY + 6, 0xFF00FFFF);
+        graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.card.mana_id").append("§7" + data.manaSignature()), cardX + cardWidth / 2, sealY + 19, 0xFFAAAAAA);
 
         super.render(graphics, mouseX, mouseY, partialTick);
     }

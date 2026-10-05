@@ -46,17 +46,17 @@ public class QuestNoticeItem extends Item {
             GuildQuest quest = QuestPool.getById(questId);
             if (quest != null) {
                 tooltip.add(quest.getFormattedTitle());
-                tooltip.add(Component.literal("§7Заказчик: §f" + quest.client()));
-                tooltip.add(Component.literal("§7Награда: §a" + quest.rewardEmeralds() + " изумрудов"));
-                tooltip.add(Component.literal("§cШтраф за провал: §e" + quest.penaltyEmeralds() + " изумрудов"));
+                tooltip.add(Component.translatable("item.mushokuguild.quest_notice.client").append("§f" + quest.client()));
+                tooltip.add(Component.translatable("item.mushokuguild.quest_notice.reward", quest.rewardEmeralds()).withStyle(ChatFormatting.GREEN));
+                tooltip.add(Component.translatable("item.mushokuguild.quest_notice.penalty", quest.penaltyEmeralds()).withStyle(ChatFormatting.RED));
                 if (quest.isTimed()) {
-                    tooltip.add(Component.literal("§6Лимит времени: §e" + quest.getFormattedTimeLimit()));
+                    tooltip.add(Component.translatable("item.mushokuguild.quest_notice.time", (quest.timeLimitSeconds() / 60)).withStyle(ChatFormatting.GOLD));
                 }
                 tooltip.add(Component.literal("§8-----------------------------"));
-                tooltip.add(Component.literal("§eОтнесите регистратору гильдии для официальной регистрации").withStyle(ChatFormatting.ITALIC));
+                tooltip.add(Component.translatable("item.mushokuguild.quest_notice.hint").withStyle(ChatFormatting.ITALIC, ChatFormatting.YELLOW));
                 return;
             }
         }
-        tooltip.add(Component.literal("§7Листок задания"));
+        tooltip.add(Component.translatable("item.mushokuguild.quest_notice").withStyle(ChatFormatting.GRAY));
     }
 }

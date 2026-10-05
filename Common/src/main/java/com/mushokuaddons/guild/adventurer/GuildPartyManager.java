@@ -64,38 +64,38 @@ public class GuildPartyManager extends SavedData {
         playerPartyMap.put(leader.getUUID(), partyId);
         setDirty();
 
-        leader.sendSystemMessage(Component.literal("§aОтряд '§e" + party.getName() + "§a' успешно основан!"));
+        leader.sendSystemMessage(Component.translatable("message.mushokuguild.party_created", party.getName()).withStyle(net.minecraft.ChatFormatting.GREEN));
         return party;
     }
 
     public boolean invitePlayer(ServerPlayer leader, ServerPlayer target) {
         GuildParty party = getPartyByPlayer(leader.getUUID());
         if (party == null || !party.isLeader(leader.getUUID())) {
-            leader.sendSystemMessage(Component.literal("§cТолько лидер отряда может приглашать участников."));
+            leader.sendSystemMessage(Component.translatable("message.mushokuguild.party_leader_only").withStyle(net.minecraft.ChatFormatting.RED));
             return false;
         }
 
         if (isInParty(target.getUUID())) {
-            leader.sendSystemMessage(Component.literal("§cЭтот авантюрист уже состоит в отряде."));
+            leader.sendSystemMessage(Component.translatable("message.mushokuguild.party_already_in").withStyle(net.minecraft.ChatFormatting.RED));
             return false;
         }
 
         pendingInvites.put(target.getUUID(), party.getId());
-        target.sendSystemMessage(Component.literal("§eВас пригласили в отряд '§6" + party.getName() + "§e'! Подойдите к регистратору гильдии, чтобы принять приглашение."));
-        leader.sendSystemMessage(Component.literal("§aПриглашение отправлено авантюристу §e" + target.getGameProfile().getName()));
+        target.sendSystemMessage(Component.translatable("message.mushokuguild.party_invite_received", party.getName()).withStyle(net.minecraft.ChatFormatting.YELLOW));
+        leader.sendSystemMessage(Component.translatable("message.mushokuguild.party_invite_sent", target.getGameProfile().getName()).withStyle(net.minecraft.ChatFormatting.GREEN));
         return true;
     }
 
     public boolean acceptInvite(ServerPlayer target) {
         UUID partyId = pendingInvites.remove(target.getUUID());
         if (partyId == null) {
-            target.sendSystemMessage(Component.literal("§cУ вас нет активных приглашений в отряд."));
+            target.sendSystemMessage(Component.translatable("message.mushokuguild.party_no_invites").withStyle(net.minecraft.ChatFormatting.RED));
             return false;
         }
 
         GuildParty party = parties.get(partyId);
         if (party == null) {
-            target.sendSystemMessage(Component.literal("§cОтряд больше не существует."));
+            target.sendSystemMessage(Component.translatable("message.mushokuguild.party_not_found").withStyle(net.minecraft.ChatFormatting.RED));
             return false;
         }
 
@@ -103,7 +103,7 @@ public class GuildPartyManager extends SavedData {
         playerPartyMap.put(target.getUUID(), partyId);
         setDirty();
 
-        target.sendSystemMessage(Component.literal("§aВы вступили в отряд '§6" + party.getName() + "§a'!"));
+        target.sendSystemMessage(Component.translatable("message.mushokuguild.party_joined", party.getName()).withStyle(net.minecraft.ChatFormatting.GREEN));
         return true;
     }
 
@@ -124,7 +124,7 @@ public class GuildPartyManager extends SavedData {
         }
 
         setDirty();
-        player.sendSystemMessage(Component.literal("§7Вы покинули отряд."));
+        player.sendSystemMessage(Component.translatable("message.mushokuguild.party_left").withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
     public AdventurerRank getEffectiveRank(ServerPlayer player) {

@@ -77,10 +77,10 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
         builder.startNode("welcome_unreg");
 
         builder.node("welcome_unreg", n -> n
-                .speaker("Мира (Регистратор Гильдии)")
-                .text("Приветствую в Гильдии Искателей Приключений! Желаете зарегистрироваться в реестре авантюристов? Для создания нерушимой связи вам понадобится оставить каплю крови и связать карту со своей маной.")
+                .speaker(Component.translatable("entity.mushokuguild.guild_receptionist"))
+                .text(Component.translatable("dialogue.mushokuguild.welcome_unreg"))
                 .choice("register", c -> c
-                        .text("Зарегистрироваться как авантюрист (оставить каплю крови)")
+                        .text(Component.translatable("dialogue.mushokuguild.register_choice"))
                         .action(ChoiceAction.run((sp, ctx) -> {
                             guildData.registerAdventurer(sp);
                             ItemStack card = AdventurerCardItem.createForPlayer(sp);
@@ -90,10 +90,10 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
                             com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
                         })))
                 .choice("info", c -> c
-                        .text("Расскажите о гильдии и системе рангов")
+                        .text(Component.translatable("dialogue.mushokuguild.info_choice"))
                         .action(ChoiceAction.goTo("guild_info")))
                 .choice("exit", c -> c
-                        .text("Я просто осматриваюсь. До встречи.")
+                        .text(Component.translatable("dialogue.mushokuguild.exit_choice"))
                         .action(ChoiceAction.close()))
         );
     }
@@ -103,14 +103,15 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
         builder.startNode("main_menu");
 
         builder.node("main_menu", n -> {
-            n.speaker("Мира (Регистратор Гильдии)");
-            String partyInfo = party != null ? " [Отряд: §6" + party.getName() + "§f, Ранг отряда: §e" + effectiveRank.getLetter() + "§f]" : "";
-            n.text("Рада видеть вас, авантюрист " + player.getGameProfile().getName() + "!" + partyInfo + " Чем могу помочь сегодня?");
+            n.speaker(Component.translatable("entity.mushokuguild.guild_receptionist"));
+            String partyInfo = party != null ?
+                    Component.translatable("dialogue.mushokuguild.party_badge", party.getName(), effectiveRank.getLetter()).getString() : "";
+            n.text(Component.translatable("dialogue.mushokuguild.main_menu", player.getGameProfile().getName(), partyInfo));
 
             // 1. Submit completed quest
             if (guildData.getActiveQuest() != null && guildData.getActiveQuest().isCompleted()) {
                 n.choice("claim_quest", c -> c
-                        .text("§a✔ Сдать выполненный контракт: '" + guildData.getActiveQuest().getQuest().title() + "'")
+                        .text(Component.translatable("dialogue.mushokuguild.claim_quest", guildData.getActiveQuest().getQuest().title()))
                         .action(ChoiceAction.run((sp, ctx) -> {
                             guildData.completeAndClaim(sp);
                             ChoiceAction.close().execute(sp, ctx);
@@ -124,11 +125,14 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
                 GuildQuest quest = questId != null ? QuestPool.getById(questId) : null;
                 if (quest != null) {
                     boolean canAccept = effectiveRank.canAccept(quest.rank());
+                    Component disabledTip = canAccept ?
+                            Component.translatable("tooltip.mushokuguild.active_contract_exists") :
+                            Component.translatable("tooltip.mushokuguild.insufficient_rank", getRankRangeStr(effectiveRank));
                     n.choice("register_notice", c -> c
-                            .text("Зарегистрировать контракт: §6[" + quest.rank().getLetter() + "] " + quest.title())
+                            .text(Component.translatable("dialogue.mushokuguild.register_notice", quest.rank().getLetter(), quest.title()))
                             .condition(sp -> canAccept && guildData.getActiveQuest() == null)
                             .visibleWhenDisabled(true)
-                            .disabledTooltip(Component.literal(canAccept ? "§cУ вас уже есть активный контракт!" : "§cНедостаточный ранг! Допустимы: " + getRankRangeStr(effectiveRank)))
+                            .disabledTooltip(disabledTip)
                             .action(ChoiceAction.run((sp, ctx) -> {
                                 noticeStack.shrink(1);
                                 guildData.startQuest(sp, quest);
@@ -141,7 +145,7 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
             if (guildData.getActiveQuest() != null && !guildData.getActiveQuest().isCompleted()) {
                 GuildQuest q = guildData.getActiveQuest().getQuest();
                 n.choice("abandon_quest", c -> c
-                        .text("§cОтказаться от текущего контракта (Штраф: " + q.penaltyEmeralds() + " изумрудов)")
+                        .text(Component.translatable("dialogue.mushokuguild.abandon_quest", q.penaltyEmeralds()))
                         .action(ChoiceAction.run((sp, ctx) -> {
                             guildData.abandonQuest(sp);
                             ChoiceAction.close().execute(sp, ctx);
@@ -152,48 +156,53 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
             if (!hasAdventurerCard(player)) {
                 boolean hasEmeralds = player.getInventory().countItem(Items.EMERALD) >= 5;
                 n.choice("reissue_card", c -> c
-                        .text("Восстановить утерянную карту авантюриста (Цена: 5 изумрудов)")
+                        .text(Component.translatable("dialogue.mushokuguild.reissue_card"))
                         .condition(sp -> hasEmeralds)
                         .visibleWhenDisabled(true)
-                        .disabledTooltip(Component.literal("§cТребуется 5 изумрудов!"))
+                        .disabledTooltip(Component.translatable("tooltip.mushokuguild.need_emeralds"))
                         .action(ChoiceAction.run((sp, ctx) -> {
                             PlayerGuildData.deductEmeralds(sp, 5);
                             ItemStack newCard = AdventurerCardItem.createForPlayer(sp);
                             if (!sp.getInventory().add(newCard)) {
                                 sp.drop(newCard, false);
                             }
-                            sp.sendSystemMessage(Component.literal("§aКарта авантюриста успешно восстановлена!"));
+                            sp.sendSystemMessage(Component.translatable("message.mushokuguild.card_reissued"));
                             com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
                         })));
             }
 
             // 5. Party options
             n.choice("party_menu", c -> c
-                    .text("Управление отрядом авантюристов")
+                    .text(Component.translatable("dialogue.mushokuguild.party_menu"))
                     .action(ChoiceAction.goTo("party_menu")));
 
             // 6. Guild Info
             n.choice("info", c -> c
-                    .text("Справочник гильдии (ранги и дисциплина)")
+                    .text(Component.translatable("dialogue.mushokuguild.info_choice"))
                     .action(ChoiceAction.goTo("guild_info")));
 
             // 7. Exit
             n.choice("exit", c -> c
-                    .text("До встречи.")
+                    .text(Component.translatable("dialogue.mushokuguild.goodbye"))
                     .action(ChoiceAction.close()));
         });
 
         // Party submenu
         builder.node("party_menu", n -> {
-            n.speaker("Мира (Регистратор Гильдии)");
-            n.text(party != null ?
-                    "Вы состоите в отряде '§6" + party.getName() + "§f' (Лидер: " + (party.isLeader(player.getUUID()) ? "§aВы" : "§eДругой авантюрист") + "§f). Участников: " + party.getMembers().size() + "." :
-                    "Вы не состоите в отряде. В гильдии искателей приключений объединение в отряд позволяет выполнять контракты вместе!");
+            n.speaker(Component.translatable("entity.mushokuguild.guild_receptionist"));
+            if (party != null) {
+                String leaderStr = party.isLeader(player.getUUID()) ?
+                        Component.translatable("dialogue.mushokuguild.party_leader_you").getString() :
+                        Component.translatable("dialogue.mushokuguild.party_leader_other").getString();
+                n.text(Component.translatable("dialogue.mushokuguild.party_info_in", party.getName(), leaderStr, party.getMembers().size()));
+            } else {
+                n.text(Component.translatable("dialogue.mushokuguild.party_info_none"));
+            }
 
             if (party == null) {
                 // Option to create party
                 n.choice("create_party", c -> c
-                        .text("Создать новый отряд")
+                        .text(Component.translatable("dialogue.mushokuguild.create_party"))
                         .action(ChoiceAction.run((sp, ctx) -> {
                             partyManager.createParty(sp, "Отряд " + sp.getGameProfile().getName());
                             com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
@@ -202,7 +211,7 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
                 // Option to accept pending invite
                 if (partyManager.getPendingInvite(player.getUUID()) != null) {
                     n.choice("accept_invite", c -> c
-                            .text("§a✔ Принять приглашение в отряд")
+                            .text(Component.translatable("dialogue.mushokuguild.accept_invite"))
                             .action(ChoiceAction.run((sp, ctx) -> {
                                 partyManager.acceptInvite(sp);
                                 com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
@@ -216,7 +225,7 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
 
                     for (ServerPlayer candidate : nearbyPlayers) {
                         n.choice("invite_" + candidate.getGameProfile().getName(), c -> c
-                                .text("Пригласить в отряд: §e" + candidate.getGameProfile().getName())
+                                .text(Component.translatable("dialogue.mushokuguild.invite_candidate", candidate.getGameProfile().getName()))
                                 .action(ChoiceAction.run((sp, ctx) -> {
                                     partyManager.invitePlayer(sp, candidate);
                                     com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
@@ -226,7 +235,7 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
 
                 // Leave party
                 n.choice("leave_party", c -> c
-                        .text("§cПокинуть отряд")
+                        .text(Component.translatable("dialogue.mushokuguild.leave_party"))
                         .action(ChoiceAction.run((sp, ctx) -> {
                             partyManager.leaveParty(sp);
                             com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
@@ -234,23 +243,17 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
             }
 
             n.choice("back", c -> c
-                    .text("Назад")
+                    .text(Component.translatable("dialogue.mushokuguild.back"))
                     .action(ChoiceAction.goTo("main_menu")));
         });
     }
 
     private void buildInfoNodes(DialogueTree.Builder builder) {
         builder.node("guild_info", n -> n
-                .speaker("Мира (Регистратор Гильдии)")
-                .text("Иерархия рангов Гильдии:\n" +
-                        "§7• Ранг F: Новички (сбор трав, помощь по деревне)\n" +
-                        "§2• Ранг E-D: Истребление слабой фауны и сбор сырья\n" +
-                        "§5• Ранг C-B: Опытные ветераны, средние монстры\n" +
-                        "§b• Ранг A: Элита, опасные твари, картография, глубокие рейды\n" +
-                        "§c• Ранг S и SS: Легенды, лабиринты, бедствия национального масштаба.\n\n" +
-                        "Правило контрактов: вы можете брать задания своего ранга, на один ранг ниже или выше. Ранг отряда равен рангу сильнейшего бойца!")
+                .speaker(Component.translatable("entity.mushokuguild.guild_receptionist"))
+                .text(Component.translatable("dialogue.mushokuguild.guide_text"))
                 .choice("back", c -> c
-                        .text("Понятно, спасибо.")
+                        .text(Component.translatable("dialogue.mushokuguild.back_thanks"))
                         .action(ChoiceAction.close()))
         );
     }

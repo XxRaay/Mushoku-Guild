@@ -54,7 +54,7 @@ public enum AdventurerRank {
     }
 
     public Component getFormattedComponent() {
-        return Component.literal("[" + letter + "] " + titleRu).withStyle(formatting);
+        return Component.literal("[" + letter + "] ").append(Component.translatable("rank.mushokuguild." + letter.toLowerCase())).withStyle(formatting);
     }
 
     /**

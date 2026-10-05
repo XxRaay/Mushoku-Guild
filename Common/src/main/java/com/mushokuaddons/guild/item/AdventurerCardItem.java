@@ -62,7 +62,7 @@ public class AdventurerCardItem extends Item {
         // Ownership and Mana bond verification!
         if (!player.getUUID().equals(boundUuid)) {
             if (!level.isClientSide()) {
-                player.sendSystemMessage(Component.literal("§4[Печать Маны] §cЭта карта запечатана чужой кровью и маной авантюриста §e" + boundName + "§c! Доступ строго запрещён."));
+                player.sendSystemMessage(Component.translatable("item.mushokuguild.adventurer_card.denied", boundName).withStyle(ChatFormatting.RED));
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 1.0f, 0.8f);
             }
             return InteractionResultHolder.fail(stack);
@@ -72,7 +72,7 @@ public class AdventurerCardItem extends Item {
             PlayerGuildData guildData = PlayerGuildData.get(serverPlayer);
             GuildParty party = GuildPartyManager.get(serverPlayer.serverLevel()).getPartyByPlayer(serverPlayer.getUUID());
 
-            String partyName = party != null ? party.getName() : "Одиночка";
+            String partyName = party != null ? party.getName() : Component.translatable("gui.mushokuguild.card.solo").getString();
             List<String> partyMembers = new ArrayList<>();
             if (party != null) {
                 for (UUID memberUuid : party.getMembers()) {
@@ -120,13 +120,13 @@ public class AdventurerCardItem extends Item {
         if (customData != null) {
             CompoundTag tag = customData.copyTag();
             if (tag.contains(TAG_BOUND_NAME)) {
-                tooltip.add(Component.literal("§7Владелец: §e" + tag.getString(TAG_BOUND_NAME)));
-                tooltip.add(Component.literal("§c◆ Привязана к капле крови и мане").withStyle(ChatFormatting.ITALIC));
-                tooltip.add(Component.literal("§8Не подлежит передаче или краже"));
+                tooltip.add(Component.translatable("item.mushokuguild.adventurer_card.owner").append("§e" + tag.getString(TAG_BOUND_NAME)));
+                tooltip.add(Component.translatable("item.mushokuguild.adventurer_card.lore1").withStyle(ChatFormatting.ITALIC, ChatFormatting.DARK_RED));
+                tooltip.add(Component.translatable("item.mushokuguild.adventurer_card.lore2").withStyle(ChatFormatting.GRAY));
                 return;
             }
         }
-        tooltip.add(Component.literal("§7Пустая карта авантюриста"));
-        tooltip.add(Component.literal("§8Зарегистрируйтесь у регистратора гильдии"));
+        tooltip.add(Component.translatable("item.mushokuguild.adventurer_card.empty").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("item.mushokuguild.adventurer_card.empty_hint").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

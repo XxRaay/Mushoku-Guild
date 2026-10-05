@@ -32,7 +32,7 @@ public class QuestBoardScreen extends Screen {
     private int selectedQuestIndex = 0;
 
     public QuestBoardScreen(BlockPos boardPos, List<OpenQuestBoardPacket.BoardQuestEntry> quests) {
-        super(Component.literal("Доска заданий гильдии"));
+        super(Component.translatable("gui.mushokuguild.board.screen_title"));
         this.boardPos = boardPos;
         this.quests = new ArrayList<>(quests);
     }
@@ -64,11 +64,11 @@ public class QuestBoardScreen extends Screen {
         int bannerY = boardY + 8;
         graphics.fill(boardX + 16, bannerY, boardX + boardWidth - 16, bannerY + 20, 0xFF2A1B17);
         graphics.renderOutline(boardX + 16, bannerY, boardWidth - 32, 20, 0xFFD4AF37);
-        graphics.drawCenteredString(this.font, "§6❖ ДОСКА ЗАДАНИЙ ГИЛЬДИИ ИСКА ТЕЛЕЙ ПРИКЛЮЧЕНИЙ ❖", boardX + boardWidth / 2, bannerY + 6, 0xFFFFE082);
+        graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.board.title"), boardX + boardWidth / 2, bannerY + 6, 0xFFFFE082);
 
         if (quests.isEmpty()) {
-            graphics.drawCenteredString(this.font, "§7Сейчас на доске нет доступных заданий.", boardX + boardWidth / 2, boardY + boardHeight / 2 - 10, 0xFFAAAAAA);
-            graphics.drawCenteredString(this.font, "§8Новые объявления появятся в ближайшие минуты...", boardX + boardWidth / 2, boardY + boardHeight / 2 + 6, 0xFF777777);
+            graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.board.empty_title"), boardX + boardWidth / 2, boardY + boardHeight / 2 - 10, 0xFFAAAAAA);
+            graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.board.empty_subtitle"), boardX + boardWidth / 2, boardY + boardHeight / 2 + 6, 0xFF777777);
             super.render(graphics, mouseX, mouseY, partialTick);
             return;
         }
@@ -104,7 +104,7 @@ public class QuestBoardScreen extends Screen {
             // Rank & title
             String rankCol = getRankColorCode(q.rankLetter());
             graphics.drawString(this.font, rankCol + "[" + q.rankLetter() + "] §f" + trim(q.title(), 16), listX + 8, itemY + 6, 0xFFFFFFFF, false);
-            graphics.drawString(this.font, "§a" + q.rewardEmeralds() + " из. §8| §c-" + q.penaltyEmeralds(), listX + 8, itemY + 16, 0xFFAAAAAA, false);
+            graphics.drawString(this.font, "§a" + q.rewardEmeralds() + " §7" + Component.translatable("gui.mushokuguild.board.emeralds_short").getString() + " §8| §c-" + q.penaltyEmeralds(), listX + 8, itemY + 16, 0xFFAAAAAA, false);
         }
 
         // Right side: Selected Quest Parchment Detail View
@@ -127,13 +127,13 @@ public class QuestBoardScreen extends Screen {
             int textY = detailY + 14;
             // Title & Rank
             String rankCol = getRankColorCode(selected.rankLetter());
-            graphics.drawString(this.font, rankCol + "★ РАНГ " + selected.rankLetter() + " ★", detailX + 12, textY, 0xFF2A1C0E, false);
+            graphics.drawString(this.font, rankCol + Component.translatable("gui.mushokuguild.board.rank_label", selected.rankLetter()).getString(), detailX + 12, textY, 0xFF2A1C0E, false);
             textY += 13;
 
             graphics.drawString(this.font, "§l" + selected.title(), detailX + 12, textY, 0xFF1B1107, false);
             textY += 13;
 
-            graphics.drawString(this.font, "§8Заказчик: §5" + selected.client(), detailX + 12, textY, 0xFF555555, false);
+            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.board.client").append("§5" + selected.client()), detailX + 12, textY, 0xFF555555, false);
             textY += 12;
 
             // Separator
@@ -152,11 +152,13 @@ public class QuestBoardScreen extends Screen {
             graphics.fill(detailX + 10, statsY, detailX + detailWidth - 10, statsY + 1, 0xFFC7A76D);
             statsY += 5;
 
-            graphics.drawString(this.font, "§2Награда: §a§l" + selected.rewardEmeralds() + " изумрудов", detailX + 12, statsY, 0xFF006600, false);
-            graphics.drawString(this.font, "§4Штраф за провал: §c" + selected.penaltyEmeralds() + " из.", detailX + 12, statsY + 11, 0xFF880000, false);
+            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.board.reward").append("§a§l" + selected.rewardEmeralds() + " " + Component.translatable("gui.mushokuguild.board.emeralds_short").getString()), detailX + 12, statsY, 0xFF006600, false);
+            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.board.penalty").append("§c" + selected.penaltyEmeralds() + " " + Component.translatable("gui.mushokuguild.board.emeralds_short").getString()), detailX + 12, statsY + 11, 0xFF880000, false);
 
-            String timeStr = selected.timeLimitSeconds() > 0 ? "§6Лимит времени: §e" + (selected.timeLimitSeconds() / 60) + " мин." : "§8Лимит времени: §7Бессрочно";
-            graphics.drawString(this.font, timeStr, detailX + 12, statsY + 22, 0xFF666666, false);
+            Component timeComp = selected.timeLimitSeconds() > 0 ?
+                    Component.translatable("gui.mushokuguild.board.time_limit").append("§e" + (selected.timeLimitSeconds() / 60) + " " + Component.translatable("gui.mushokuguild.board.time_minutes", (selected.timeLimitSeconds() / 60)).getString()) :
+                    Component.translatable("gui.mushokuguild.board.time_limit").append(Component.translatable("gui.mushokuguild.board.time_unlimited"));
+            graphics.drawString(this.font, timeComp, detailX + 12, statsY + 22, 0xFF666666, false);
 
             // "СОРВАТЬ ОБЪЯВЛЕНИЕ" Button
             int btnX = detailX + detailWidth - 110;
@@ -170,7 +172,7 @@ public class QuestBoardScreen extends Screen {
 
             graphics.fill(btnX, btnY, btnX + btnW, btnY + btnH, btnBg);
             graphics.renderOutline(btnX, btnY, btnW, btnH, btnBorder);
-            graphics.drawCenteredString(this.font, "§eСорвать лист", btnX + btnW / 2, btnY + 6, 0xFFFFFFFF);
+            graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.board.tear_btn"), btnX + btnW / 2, btnY + 6, 0xFFFFFFFF);
         }
 
         super.render(graphics, mouseX, mouseY, partialTick);

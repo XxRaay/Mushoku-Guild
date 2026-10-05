@@ -98,19 +98,29 @@ public class PlayerGuildData {
         return activeQuest;
     }
 
+    public void clearDebt() {
+        this.penaltyDebt = 0;
+    }
+
+    public void resetActiveQuest(ServerPlayer player) {
+        this.activeQuest = null;
+        save(player);
+        syncQuestToClient(player);
+    }
+
     public void registerAdventurer(ServerPlayer player) {
         this.registered = true;
         this.rank = AdventurerRank.F;
         this.manaSignature = "MANA-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase() + "-" + player.getName().getString().hashCode();
         save(player);
 
-        player.sendSystemMessage(Component.literal("§6[Гильдия Искателей Приключений] §aКапля крови принята! Ваша мана запечатлена в реестре гильдии. Ваш стартовый ранг: §e[F] Новичок§a."));
+        player.sendSystemMessage(Component.translatable("message.mushokuguild.registered"));
         player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.2f);
     }
 
     public boolean startQuest(ServerPlayer player, GuildQuest quest) {
         if (this.activeQuest != null && !this.activeQuest.isCompleted()) {
-            player.sendSystemMessage(Component.literal("§cУ вас уже есть активный контракт!"));
+            player.sendSystemMessage(Component.translatable("tooltip.mushokuguild.active_contract_exists").withStyle(ChatFormatting.RED));
             return false;
         }
 
@@ -118,7 +128,7 @@ public class PlayerGuildData {
         save(player);
         syncQuestToClient(player);
 
-        player.sendSystemMessage(Component.literal("§aКонтракт §6'" + quest.title() + "' §aзарегистрирован! Приступайте к выполнению."));
+        player.sendSystemMessage(Component.translatable("message.mushokuguild.contract_started", quest.title()).withStyle(ChatFormatting.GREEN));
         player.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0f, 1.0f);
         return true;
     }
@@ -133,7 +143,7 @@ public class PlayerGuildData {
             syncQuestToClient(player);
 
             if (activeQuest.isCompleted()) {
-                player.sendSystemMessage(Component.literal("§aКонтракт §6'" + q.title() + "' §aвыполнен! Вернитесь к регистратору гильдии для получения награды."));
+                player.sendSystemMessage(Component.translatable("message.mushokuguild.contract_completed", q.title()).withStyle(ChatFormatting.GREEN));
                 player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0f, 1.2f);
             }
         }
@@ -149,7 +159,7 @@ public class PlayerGuildData {
 
     public boolean completeAndClaim(ServerPlayer player) {
         if (activeQuest == null || !activeQuest.isCompleted()) {
-            player.sendSystemMessage(Component.literal("§cКонтракт ещё не выполнен!"));
+            player.sendSystemMessage(Component.translatable("message.mushokuguild.not_completed_yet").withStyle(ChatFormatting.RED));
             return false;
         }
 
@@ -161,7 +171,7 @@ public class PlayerGuildData {
         completedQuests++;
         completedByRank.put(q.rank(), completedByRank.getOrDefault(q.rank(), 0) + 1);
 
-        player.sendSystemMessage(Component.literal("§aКонтракт сдан! Награда: §6" + reward + " Изумрудов§a. Послужной список обновлён."));
+        player.sendSystemMessage(Component.translatable("message.mushokuguild.contract_claimed", reward).withStyle(ChatFormatting.GREEN));
         player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
 
         // Check rank promotion
@@ -176,7 +186,7 @@ public class PlayerGuildData {
     public void abandonQuest(ServerPlayer player) {
         if (activeQuest == null) return;
         GuildQuest q = activeQuest.getQuest();
-        applyPenalty(player, q.penaltyEmeralds(), "отказ от контракта");
+        applyPenalty(player, q.penaltyEmeralds(), Component.translatable("message.mushokuguild.reason_abandon").getString());
         failedQuests++;
         activeQuest = null;
         save(player);
@@ -186,7 +196,7 @@ public class PlayerGuildData {
     public void failQuest(ServerPlayer player) {
         if (activeQuest == null) return;
         GuildQuest q = activeQuest.getQuest();
-        applyPenalty(player, q.penaltyEmeralds(), "провал контракта (истекло время)");
+        applyPenalty(player, q.penaltyEmeralds(), Component.translatable("message.mushokuguild.reason_fail").getString());
         failedQuests++;
         activeQuest = null;
         save(player);
@@ -198,9 +208,9 @@ public class PlayerGuildData {
         int remaining = fine - paid;
         if (remaining > 0) {
             penaltyDebt += remaining;
-            player.sendSystemMessage(Component.literal("§cДисциплинарный штраф за " + reason + ": §e" + fine + " изумрудов§c. У вас не хватило " + remaining + " изумрудов. Задолженность перед гильдией: §4" + penaltyDebt + "§c!"));
+            player.sendSystemMessage(Component.translatable("message.mushokuguild.penalty_debt", reason, fine, remaining, penaltyDebt).withStyle(ChatFormatting.RED));
         } else {
-            player.sendSystemMessage(Component.literal("§cДисциплинарный штраф за " + reason + ": §e" + fine + " изумрудов §cсписан из вашего инвентаря."));
+            player.sendSystemMessage(Component.translatable("message.mushokuguild.penalty_paid", reason, fine).withStyle(ChatFormatting.RED));
         }
         player.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 1.0f, 0.9f);
     }
@@ -213,8 +223,8 @@ public class PlayerGuildData {
             if (currentRankCompleted >= needed) {
                 rank = nextRank;
                 player.sendSystemMessage(Component.literal("§6========================================"));
-                player.sendSystemMessage(Component.literal("§6★ ПОВЫШЕНИЕ В РАНГЕ ГИЛЬДИИ! ★").withStyle(ChatFormatting.BOLD));
-                player.sendSystemMessage(Component.literal("§aВаш новый ранг: " + rank.getFormattedComponent().getString()));
+                player.sendSystemMessage(Component.translatable("message.mushokuguild.rank_promoted_title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                player.sendSystemMessage(Component.translatable("message.mushokuguild.rank_promoted_desc", rank.getFormattedComponent()).withStyle(ChatFormatting.GREEN));
                 player.sendSystemMessage(Component.literal("§6========================================"));
                 player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
             }

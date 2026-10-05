@@ -25,7 +25,7 @@ public record GuildQuest(
     }
 
     public String getFormattedTimeLimit() {
-        if (!isTimed()) return "Неограничено";
+        if (!isTimed()) return Component.translatable("gui.mushokuguild.board.time_unlimited").getString();
         int mins = timeLimitSeconds / 60;
         int secs = timeLimitSeconds % 60;
         return String.format("%02d:%02d", mins, secs);
