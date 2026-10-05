@@ -242,10 +242,7 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
                 // Option to create party
                 n.choice("create_party", c -> c
                         .text(Component.translatable("dialogue.mushokuguild.create_party"))
-                        .action(ChoiceAction.run((sp, ctx) -> {
-                            partyManager.createParty(sp, "Отряд " + sp.getGameProfile().getName());
-                            com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
-                        })));
+                        .action(ChoiceAction.goTo("party_create_input")));
 
                 // Option to accept pending invite
                 if (partyManager.getPendingInvite(player.getUUID()) != null) {
@@ -313,6 +310,11 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
             n.speaker(Component.translatable("entity.mushokuguild.guild_receptionist"));
             n.text(Component.translatable("dialogue.mushokuguild.party_rename_intro"));
 
+            // Option to type custom name
+            n.choice("custom_rename", c -> c
+                    .text(Component.translatable("dialogue.mushokuguild.party_rename_custom_choice"))
+                    .action(ChoiceAction.goTo("party_rename_custom_input")));
+
             String[] presets = new String[]{
                     "Тупик",
                     "Клыки чёрного волка",
@@ -345,6 +347,51 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
             n.choice("back_party", c -> c
                     .text(Component.translatable("dialogue.mushokuguild.back"))
                     .action(ChoiceAction.goTo("party_menu")));
+        });
+
+        // Party Creation with Custom Name input
+        builder.node("party_create_input", n -> {
+            n.speaker(Component.translatable("entity.mushokuguild.guild_receptionist"));
+            n.text(Component.translatable("dialogue.mushokuguild.party_create_intro"));
+            n.input(Component.translatable("dialogue.mushokuguild.party_name_input_hint"),
+                    "Отряд " + player.getGameProfile().getName(), 28);
+
+            n.choice("confirm_create", c -> c
+                    .text(Component.translatable("dialogue.mushokuguild.party_create_confirm"))
+                    .action(ChoiceAction.run((sp, ctx) -> {
+                        String name = ctx.input().trim();
+                        if (name.isEmpty()) {
+                            name = "Отряд " + sp.getGameProfile().getName();
+                        }
+                        partyManager.createParty(sp, name);
+                        com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
+                    })));
+
+            n.choice("back_party", c -> c
+                    .text(Component.translatable("dialogue.mushokuguild.back"))
+                    .action(ChoiceAction.goTo("party_menu")));
+        });
+
+        // Party Rename with Custom Name input
+        builder.node("party_rename_custom_input", n -> {
+            n.speaker(Component.translatable("entity.mushokuguild.guild_receptionist"));
+            n.text(Component.translatable("dialogue.mushokuguild.party_rename_custom_intro"));
+            String initial = party != null ? party.getName() : "Отряд " + player.getGameProfile().getName();
+            n.input(Component.translatable("dialogue.mushokuguild.party_name_input_hint"), initial, 28);
+
+            n.choice("confirm_rename", c -> c
+                    .text(Component.translatable("dialogue.mushokuguild.party_rename_confirm"))
+                    .action(ChoiceAction.run((sp, ctx) -> {
+                        String name = ctx.input().trim();
+                        if (!name.isEmpty()) {
+                            partyManager.renameParty(sp, name);
+                        }
+                        com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
+                    })));
+
+            n.choice("back_rename", c -> c
+                    .text(Component.translatable("dialogue.mushokuguild.back"))
+                    .action(ChoiceAction.goTo("party_rename_menu")));
         });
     }
 
