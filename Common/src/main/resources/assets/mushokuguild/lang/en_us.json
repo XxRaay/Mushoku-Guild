@@ -25,6 +25,10 @@
   "gui.mushokuguild.card.completed_count": "Completed: %s",
   "gui.mushokuguild.card.failed_count": "Failed: %s",
   "gui.mushokuguild.card.debt_warning": "§c⚠ Disciplinary debt owed to guild: §e%s emeralds",
+  "gui.mushokuguild.card.next_rank_promo": "★ Promotion target: %s",
+  "gui.mushokuguild.card.promo_detail": "Progress: §a%s§7/§e%s §7rank §e[%s] §7quests (Remaining: §c%s§7)",
+  "gui.mushokuguild.card.max_rank_reached": "★ Apex Adventurer Rank: %s",
+  "gui.mushokuguild.card.max_rank_desc": "You have reached the pinnacle of the Guild!",
   "gui.mushokuguild.card.seal": "§4◆ §bBLOOD SEAL & MANA RESONANCE §4◆",
   "gui.mushokuguild.card.mana_id": "§8Identifier: ",
   "gui.mushokuguild.card.solo": "Solo",
@@ -126,6 +130,7 @@
   "message.mushokuguild.reason_fail": "contract failure (time expired)",
   "message.mushokuguild.card_reissued": "§aAdventurer card successfully reissued!",
   "message.mushokuguild.not_completed_yet": "§cContract objectives not yet fulfilled!",
+  "message.mushokuguild.gather_not_enough": "§cNot enough items to complete contract! Required: §e%s pcs.§c, in inventory: §4%s pcs.§c",
 
   "message.mushokuguild.party_created": "§aParty '§e%s§a' successfully founded!",
   "message.mushokuguild.party_renamed": "§aParty renamed to: '§6%s§a'!",

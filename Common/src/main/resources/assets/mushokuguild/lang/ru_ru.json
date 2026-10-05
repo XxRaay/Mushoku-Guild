@@ -25,6 +25,10 @@
   "gui.mushokuguild.card.completed_count": "Успешно: %s",
   "gui.mushokuguild.card.failed_count": "Провалено: %s",
   "gui.mushokuguild.card.debt_warning": "§c⚠ Штрафная задолженность перед гильдией: §e%s изумрудов",
+  "gui.mushokuguild.card.next_rank_promo": "★ До повышения: %s",
+  "gui.mushokuguild.card.promo_detail": "Выполнено: §a%s§7/§e%s §7заданий ранга §e[%s] §7(Осталось: §c%s§7)",
+  "gui.mushokuguild.card.max_rank_reached": "★ Наивысший ранг авантюриста: %s",
+  "gui.mushokuguild.card.max_rank_desc": "Вы достигли вершины мастерства в Гильдии!",
   "gui.mushokuguild.card.seal": "§4◆ §bПЕЧАТЬ КРОВИ И РЕЗОНАНС МАНЫ §4◆",
   "gui.mushokuguild.card.mana_id": "§8Идентификатор: ",
   "gui.mushokuguild.card.solo": "Одиночка",
@@ -126,6 +130,7 @@
   "message.mushokuguild.reason_fail": "провал контракта (истекло время)",
   "message.mushokuguild.card_reissued": "§aКарта авантюриста успешно восстановлена!",
   "message.mushokuguild.not_completed_yet": "§cКонтракт ещё не выполнен!",
+  "message.mushokuguild.gather_not_enough": "§cНедостаточно предметов для сдачи контракта! Требуется: §e%s шт.§c, у вас в наличии: §4%s шт.§c",
 
   "message.mushokuguild.party_created": "§aОтряд '§e%s§a' успешно основан!",
   "message.mushokuguild.party_renamed": "§aОтряд переименован в: '§6%s§a'!",

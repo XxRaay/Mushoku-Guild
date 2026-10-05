@@ -37,6 +37,11 @@ public class ActiveGuildQuest {
         }
     }
 
+    public void setProgress(int progress) {
+        this.currentProgress = Math.min(quest.targetCount(), Math.max(0, progress));
+        this.completed = this.currentProgress >= quest.targetCount();
+    }
+
     public int getTimeRemainingTicks() {
         return timeRemainingTicks;
     }

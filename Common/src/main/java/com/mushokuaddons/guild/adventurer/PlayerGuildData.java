@@ -12,6 +12,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -129,12 +131,100 @@ public class PlayerGuildData {
         }
 
         this.activeQuest = new ActiveGuildQuest(quest);
+        if (quest.type() == QuestObjectiveType.GATHER_ITEM) {
+            updateGatherQuestProgress(player);
+        }
         save(player);
         syncQuestToClient(player);
 
         player.sendSystemMessage(Component.translatable("message.mushokuguild.contract_started", quest.title()).withStyle(ChatFormatting.GREEN));
         player.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0f, 1.0f);
         return true;
+    }
+
+    public static boolean matchesItemTarget(String targetId, ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        ResourceLocation loc = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        String itemId = loc.toString();
+        if (targetId.equalsIgnoreCase(itemId)) return true;
+        String path = loc.getPath();
+        String targetPath = targetId.contains(":") ? targetId.split(":")[1] : targetId;
+        return targetPath.equalsIgnoreCase(path);
+    }
+
+    public static int countInventoryItems(Player player, String targetId) {
+        int count = 0;
+        for (ItemStack stack : player.getInventory().items) {
+            if (matchesItemTarget(targetId, stack)) {
+                count += stack.getCount();
+            }
+        }
+        for (ItemStack stack : player.getInventory().offhand) {
+            if (matchesItemTarget(targetId, stack)) {
+                count += stack.getCount();
+            }
+        }
+        return count;
+    }
+
+    public static int removeInventoryItems(Player player, String targetId, int amountNeeded) {
+        int removed = 0;
+        for (int i = 0; i < player.getInventory().items.size() && removed < amountNeeded; i++) {
+            ItemStack stack = player.getInventory().items.get(i);
+            if (matchesItemTarget(targetId, stack)) {
+                int toTake = Math.min(stack.getCount(), amountNeeded - removed);
+                stack.shrink(toTake);
+                removed += toTake;
+            }
+        }
+        for (int i = 0; i < player.getInventory().offhand.size() && removed < amountNeeded; i++) {
+            ItemStack stack = player.getInventory().offhand.get(i);
+            if (matchesItemTarget(targetId, stack)) {
+                int toTake = Math.min(stack.getCount(), amountNeeded - removed);
+                stack.shrink(toTake);
+                removed += toTake;
+            }
+        }
+        return removed;
+    }
+
+    public int getEffectiveGatherCount(ServerPlayer player, String targetId) {
+        int count = countInventoryItems(player, targetId);
+        GuildPartyManager partyManager = GuildPartyManager.get(player.serverLevel());
+        GuildParty party = partyManager.getPartyByPlayer(player.getUUID());
+        if (party != null) {
+            int total = count;
+            for (UUID memberUuid : party.getMembers()) {
+                if (!memberUuid.equals(player.getUUID())) {
+                    ServerPlayer member = player.server.getPlayerList().getPlayer(memberUuid);
+                    if (member != null) {
+                        total += countInventoryItems(member, targetId);
+                    }
+                }
+            }
+            count = total;
+        }
+        return count;
+    }
+
+    public void updateGatherQuestProgress(ServerPlayer player) {
+        if (activeQuest == null || activeQuest.getQuest().type() != QuestObjectiveType.GATHER_ITEM) return;
+
+        GuildQuest q = activeQuest.getQuest();
+        int count = getEffectiveGatherCount(player, q.targetId());
+        int newProgress = Math.min(q.targetCount(), count);
+
+        boolean wasCompleted = activeQuest.isCompleted();
+        if (activeQuest.getCurrentProgress() != newProgress) {
+            activeQuest.setProgress(newProgress);
+            save(player);
+            syncQuestToClient(player);
+
+            if (!wasCompleted && activeQuest.isCompleted()) {
+                player.sendSystemMessage(Component.translatable("message.mushokuguild.contract_completed", q.title()).withStyle(ChatFormatting.GREEN));
+                player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0f, 1.2f);
+            }
+        }
     }
 
     public void progressQuest(ServerPlayer player, QuestObjectiveType type, String targetId, int amount) {
@@ -162,12 +252,44 @@ public class PlayerGuildData {
     }
 
     public boolean completeAndClaim(ServerPlayer player) {
-        if (activeQuest == null || !activeQuest.isCompleted()) {
+        if (activeQuest == null) {
             player.sendSystemMessage(Component.translatable("message.mushokuguild.not_completed_yet").withStyle(ChatFormatting.RED));
             return false;
         }
 
         GuildQuest q = activeQuest.getQuest();
+        if (q.type() == QuestObjectiveType.GATHER_ITEM) {
+            int available = getEffectiveGatherCount(player, q.targetId());
+            if (available < q.targetCount()) {
+                player.sendSystemMessage(Component.translatable("message.mushokuguild.gather_not_enough", q.targetCount(), available).withStyle(ChatFormatting.RED));
+                player.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 1.0f, 0.9f);
+                return false;
+            }
+
+            // Deduct gathered items from player and nearby party members
+            int needed = q.targetCount();
+            int taken = removeInventoryItems(player, q.targetId(), needed);
+            needed -= taken;
+
+            if (needed > 0) {
+                GuildParty party = GuildPartyManager.get(player.serverLevel()).getPartyByPlayer(player.getUUID());
+                if (party != null) {
+                    for (UUID memberUuid : party.getMembers()) {
+                        if (needed <= 0) break;
+                        if (!memberUuid.equals(player.getUUID())) {
+                            ServerPlayer member = player.server.getPlayerList().getPlayer(memberUuid);
+                            if (member != null && member.distanceToSqr(player) <= 256.0) {
+                                needed -= removeInventoryItems(member, q.targetId(), needed);
+                            }
+                        }
+                    }
+                }
+            }
+        } else if (!activeQuest.isCompleted()) {
+            player.sendSystemMessage(Component.translatable("message.mushokuguild.not_completed_yet").withStyle(ChatFormatting.RED));
+            return false;
+        }
+
         // Give rewards
         int reward = q.rewardEmeralds();
         giveEmeralds(player, reward);
@@ -219,12 +341,22 @@ public class PlayerGuildData {
         player.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 1.0f, 0.9f);
     }
 
+    public int getPromotionProgress() {
+        int total = 0;
+        for (AdventurerRank r : AdventurerRank.values()) {
+            if (r.ordinal() >= rank.ordinal()) {
+                total += completedByRank.getOrDefault(r, 0);
+            }
+        }
+        return total;
+    }
+
     private void checkRankPromotion(ServerPlayer player) {
         AdventurerRank nextRank = rank.getNext();
         if (nextRank != null) {
             int needed = rank.getRequiredQuestsForPromotion();
-            int currentRankCompleted = completedByRank.getOrDefault(rank, 0);
-            if (currentRankCompleted >= needed) {
+            int currentCompleted = getPromotionProgress();
+            if (currentCompleted >= needed) {
                 rank = nextRank;
                 player.sendSystemMessage(Component.literal("§6========================================"));
                 player.sendSystemMessage(Component.translatable("message.mushokuguild.rank_promoted_title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));

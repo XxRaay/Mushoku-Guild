@@ -10,13 +10,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import org.lwjgl.glfw.GLFW;
 
+import com.mushokuaddons.guild.adventurer.AdventurerRank;
 import java.util.List;
 
 public class AdventurerCardScreen extends Screen {
     private final OpenCardPacket data;
 
     private int cardWidth = 320;
-    private int cardHeight = 220;
+    private int cardHeight = 246;
     private int cardX;
     private int cardY;
 
@@ -62,14 +63,14 @@ public class AdventurerCardScreen extends Screen {
         renderCornerDecorations(graphics, cardX, cardY, cardWidth, cardHeight);
 
         // Guild Header
-        int headerY = cardY + 10;
+        int headerY = cardY + 8;
         Component headerComp = Component.translatable("gui.mushokuguild.card.header");
         graphics.drawCenteredString(this.font, headerComp, cardX + cardWidth / 2, headerY, 0xFFFFE082);
-        graphics.fill(cardX + 16, headerY + 12, cardX + cardWidth - 16, headerY + 13, 0x55B8860B);
+        graphics.fill(cardX + 16, headerY + 11, cardX + cardWidth - 16, headerY + 12, 0x55B8860B);
 
         // Rank Badge Plate (Top Right)
         int badgeX = cardX + cardWidth - 76;
-        int badgeY = cardY + 28;
+        int badgeY = cardY + 24;
         graphics.fill(badgeX, badgeY, badgeX + 60, badgeY + 48, 0xFF221C16);
         graphics.renderOutline(badgeX, badgeY, 60, 48, 0xFFD4AF37);
         graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.card.rank_label"), badgeX + 30, badgeY + 5, 0xFFAAAAAA);
@@ -79,7 +80,7 @@ public class AdventurerCardScreen extends Screen {
 
         // Adventurer Info (Top Left)
         int infoX = cardX + 18;
-        int infoY = cardY + 28;
+        int infoY = cardY + 24;
         graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.adventurer").append("§f§l" + data.playerName()), infoX, infoY, 0xFFFFFFFF, true);
         graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.party").append("§6" + data.partyName()), infoX, infoY + 13, 0xFFE0E0E0, true);
         graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.party_rank").append("§e[" + data.effectiveRankLetter() + "]"), infoX, infoY + 26, 0xFFE0E0E0, true);
@@ -95,17 +96,18 @@ public class AdventurerCardScreen extends Screen {
         }
 
         // Section Separator
-        int sepY = cardY + 82;
+        int sepY = cardY + 76;
         graphics.fill(cardX + 16, sepY, cardX + cardWidth - 16, sepY + 1, 0x44B8860B);
 
         // Track Record Header (Послужной список)
-        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.track_record"), infoX, sepY + 6, 0xFFFFE082, true);
+        int trackY = sepY + 5;
+        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.track_record"), infoX, trackY, 0xFFFFE082, true);
         Component compCount = Component.translatable("gui.mushokuguild.card.completed_count", data.totalCompleted());
         Component failCount = Component.translatable("gui.mushokuguild.card.failed_count", data.totalFailed());
-        graphics.drawString(this.font, Component.literal("§a").append(compCount).append(" §7| §c").append(failCount), cardX + cardWidth - 145, sepY + 6, 0xFFFFFFFF, true);
+        graphics.drawString(this.font, Component.literal("§a").append(compCount).append(" §7| §c").append(failCount), cardX + cardWidth - 145, trackY, 0xFFFFFFFF, true);
 
         // Rank Breakdown Grid
-        int gridY = sepY + 20;
+        int gridY = trackY + 13;
         int col1X = infoX;
         int col2X = infoX + 70;
         int col3X = infoX + 140;
@@ -116,26 +118,88 @@ public class AdventurerCardScreen extends Screen {
         graphics.drawString(this.font, "§1[D]: §f" + data.completedD(), col3X, gridY, 0xFFCCCCCC, true);
         graphics.drawString(this.font, "§5[C]: §f" + data.completedC(), col4X, gridY, 0xFFCCCCCC, true);
 
-        graphics.drawString(this.font, "§6[B]: §f" + data.completedB(), col1X, gridY + 13, 0xFFCCCCCC, true);
-        graphics.drawString(this.font, "§b[A]: §f" + data.completedA(), col2X, gridY + 13, 0xFFCCCCCC, true);
-        graphics.drawString(this.font, "§c[S]: §f" + data.completedS(), col3X, gridY + 13, 0xFFCCCCCC, true);
-        graphics.drawString(this.font, "§d[SS]: §f" + data.completedSS(), col4X, gridY + 13, 0xFFCCCCCC, true);
+        graphics.drawString(this.font, "§6[B]: §f" + data.completedB(), col1X, gridY + 12, 0xFFCCCCCC, true);
+        graphics.drawString(this.font, "§b[A]: §f" + data.completedA(), col2X, gridY + 12, 0xFFCCCCCC, true);
+        graphics.drawString(this.font, "§c[S]: §f" + data.completedS(), col3X, gridY + 12, 0xFFCCCCCC, true);
+        graphics.drawString(this.font, "§d[SS]: §f" + data.completedSS(), col4X, gridY + 12, 0xFFCCCCCC, true);
+
+        // Promotion Requirements Block (Требования для повышения ранга)
+        int promoY = gridY + 27;
+        int promoHeight = 36;
+        graphics.fill(cardX + 16, promoY, cardX + cardWidth - 16, promoY + promoHeight, 0xFF181410);
+        graphics.renderOutline(cardX + 16, promoY, cardWidth - 32, promoHeight, 0xFF5C4729);
+
+        AdventurerRank curRank = AdventurerRank.fromString(data.rankLetter(), AdventurerRank.F);
+        AdventurerRank nextRank = curRank.getNext();
+        if (nextRank != null) {
+            int required = curRank.getRequiredQuestsForPromotion();
+            int completed = getPromotionProgress(curRank);
+            int remaining = Math.max(0, required - completed);
+            float ratio = Math.min(1.0f, (float) completed / required);
+
+            // Line 1: Next rank title & required count
+            Component nextRankComp = nextRank.getFormattedComponent();
+            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.next_rank_promo", nextRankComp), cardX + 22, promoY + 4, 0xFFFFD700, true);
+
+            // Line 2: Details: X of Y quests of rank [Z] completed (Remaining: N)
+            Component progressComp = Component.translatable("gui.mushokuguild.card.promo_detail", completed, required, curRank.getLetter(), remaining);
+            graphics.drawString(this.font, progressComp, cardX + 22, promoY + 15, 0xFFE0D8CB, true);
+
+            // Progress bar
+            int barX = cardX + 22;
+            int barY = promoY + 26;
+            int barWidth = cardWidth - 44;
+            int barHeight = 6;
+            graphics.fill(barX, barY, barX + barWidth, barY + barHeight, 0xFF0E0C0A);
+            graphics.renderOutline(barX, barY, barWidth, barHeight, 0xFF4A3A22);
+            int fillW = (int) ((barWidth - 2) * ratio);
+            if (fillW > 0) {
+                graphics.fill(barX + 1, barY + 1, barX + 1 + fillW, barY + barHeight - 1, 0xFF388E3C);
+            }
+        } else {
+            graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.card.max_rank_reached", curRank.getFormattedComponent()), cardX + cardWidth / 2, promoY + 9, 0xFFFFD700);
+            graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.card.max_rank_desc"), cardX + cardWidth / 2, promoY + 22, 0xFFAAAAAA);
+        }
 
         // Penalty debt notice if present
         if (data.penaltyDebt() > 0) {
-            graphics.fill(cardX + 16, gridY + 30, cardX + cardWidth - 16, gridY + 44, 0x55880000);
-            graphics.renderOutline(cardX + 16, gridY + 30, cardWidth - 32, 14, 0xFFAA2222);
-            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.debt_warning", data.penaltyDebt()), cardX + 22, gridY + 33, 0xFFFF6666, true);
+            int debtY = promoY + promoHeight + 3;
+            graphics.fill(cardX + 16, debtY, cardX + cardWidth - 16, debtY + 13, 0x55880000);
+            graphics.renderOutline(cardX + 16, debtY, cardWidth - 32, 13, 0xFFAA2222);
+            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.debt_warning", data.penaltyDebt()), cardX + 22, debtY + 3, 0xFFFF6666, true);
         }
 
         // Mana & Blood Bond Seal Plate (Bottom)
-        int sealY = cardY + cardHeight - 48;
-        graphics.fill(cardX + 16, sealY, cardX + cardWidth - 16, cardY + cardHeight - 12, 0xFF14110E);
-        graphics.renderOutline(cardX + 16, sealY, cardWidth - 32, 36, 0xFF8B0000); // Crimson Blood Border
-        graphics.renderOutline(cardX + 18, sealY + 2, cardWidth - 36, 32, 0xFF1E90FF); // Cyan Mana Inner Border
+        int sealY = cardY + cardHeight - 44;
+        graphics.fill(cardX + 16, sealY, cardX + cardWidth - 16, sealY + 34, 0xFF14110E);
+        graphics.renderOutline(cardX + 16, sealY, cardWidth - 32, 34, 0xFF8B0000); // Crimson Blood Border
+        graphics.renderOutline(cardX + 18, sealY + 2, cardWidth - 36, 30, 0xFF1E90FF); // Cyan Mana Inner Border
 
-        graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.card.seal"), cardX + cardWidth / 2, sealY + 6, 0xFF00FFFF);
-        graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.card.mana_id").append("§7" + data.manaSignature()), cardX + cardWidth / 2, sealY + 19, 0xFFAAAAAA);
+        graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.card.seal"), cardX + cardWidth / 2, sealY + 5, 0xFF00FFFF);
+        graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.card.mana_id").append("§7" + data.manaSignature()), cardX + cardWidth / 2, sealY + 18, 0xFFAAAAAA);
+    }
+
+    private int getCompletedForRank(AdventurerRank r) {
+        return switch (r) {
+            case F -> data.completedF();
+            case E -> data.completedE();
+            case D -> data.completedD();
+            case C -> data.completedC();
+            case B -> data.completedB();
+            case A -> data.completedA();
+            case S -> data.completedS();
+            case SS -> data.completedSS();
+        };
+    }
+
+    private int getPromotionProgress(AdventurerRank currentRank) {
+        int total = 0;
+        for (AdventurerRank r : AdventurerRank.values()) {
+            if (r.ordinal() >= currentRank.ordinal()) {
+                total += getCompletedForRank(r);
+            }
+        }
+        return total;
     }
 
     private void renderCornerDecorations(GuiGraphics graphics, int x, int y, int w, int h) {

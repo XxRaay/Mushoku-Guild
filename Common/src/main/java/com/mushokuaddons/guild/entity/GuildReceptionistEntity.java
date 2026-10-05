@@ -104,6 +104,7 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
 
     private void buildRegisteredTree(DialogueTree.Builder builder, ServerPlayer player, PlayerGuildData guildData,
                                      GuildPartyManager partyManager, @Nullable GuildParty party, AdventurerRank effectiveRank) {
+        guildData.updateGatherQuestProgress(player);
         builder.startNode("main_menu");
 
         builder.node("main_menu", n -> {

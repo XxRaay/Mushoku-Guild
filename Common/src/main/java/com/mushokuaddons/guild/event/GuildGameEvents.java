@@ -36,23 +36,26 @@ public class GuildGameEvents {
         // Item collection tracking
         PlayerEvent.PICKUP_ITEM_POST.register((Player player, ItemEntity entity, ItemStack stack) -> {
             if (player instanceof ServerPlayer serverPlayer) {
-                ResourceLocation loc = BuiltInRegistries.ITEM.getKey(stack.getItem());
-                String itemId = loc.toString();
-
-                progressPlayerAndParty(serverPlayer, QuestObjectiveType.GATHER_ITEM, itemId, stack.getCount());
+                PlayerGuildData.get(serverPlayer).updateGatherQuestProgress(serverPlayer);
             }
         });
 
-        // Server tick for quest timers and discipline
+        // Server tick for quest timers, gathering progress, and discipline
         TickEvent.PLAYER_POST.register(player -> {
             if (player instanceof ServerPlayer serverPlayer) {
                 PlayerGuildData guildData = PlayerGuildData.get(serverPlayer);
-                if (guildData.getActiveQuest() != null && !guildData.getActiveQuest().isCompleted()) {
-                    boolean expired = guildData.getActiveQuest().tick();
-                    if (expired) {
-                        guildData.failQuest(serverPlayer);
-                    } else if (serverPlayer.tickCount % 20 == 0) {
-                        guildData.syncQuestToClient(serverPlayer);
+                if (guildData.getActiveQuest() != null) {
+                    if (guildData.getActiveQuest().getQuest().type() == QuestObjectiveType.GATHER_ITEM && serverPlayer.tickCount % 10 == 0) {
+                        guildData.updateGatherQuestProgress(serverPlayer);
+                    }
+
+                    if (!guildData.getActiveQuest().isCompleted()) {
+                        boolean expired = guildData.getActiveQuest().tick();
+                        if (expired) {
+                            guildData.failQuest(serverPlayer);
+                        } else if (serverPlayer.tickCount % 20 == 0) {
+                            guildData.syncQuestToClient(serverPlayer);
+                        }
                     }
                 }
             }
@@ -62,6 +65,7 @@ public class GuildGameEvents {
         PlayerEvent.PLAYER_JOIN.register(player -> {
             if (player instanceof ServerPlayer serverPlayer) {
                 PlayerGuildData guildData = PlayerGuildData.get(serverPlayer);
+                guildData.updateGatherQuestProgress(serverPlayer);
                 guildData.syncQuestToClient(serverPlayer);
             }
         });
