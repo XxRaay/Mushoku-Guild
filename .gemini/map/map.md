@@ -99,6 +99,9 @@ MushokuGuild/
 ### 3.1. Внешние зависимости
 - `dev.architectury:architectury`: Мульти-лоадер абстракция сетей, событий и реестров
 - `mushokudialogue`: Библиотека интерактивных диалогов и взаимодействия с NPC
+- `mushokucraft`: Базовый RPG-мод MushokuCraft (Common + платформенные сборки), предоставляющий механики магии, экипировки и сущностей
+- `geckolib`: Анимационный движок (требуется для сущностей и предметов MushokuCraft)
+- `curios` (NeoForge) / `trinkets` (Fabric): Слот-система аксессуаров
 
 ### 3.2. Внутренние связи модулей
 - `GuildReceptionistEntity` -> реализует -> `IDialogueHolder` (`mushokudialogue`)

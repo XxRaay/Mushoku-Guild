@@ -27,6 +27,18 @@ dependencies {
 
     modApi "dev.architectury:architectury-neoforge:${rootProject.architectury_version}"
     modImplementation files("../../MushokuDialogue/NeoForge_1.21.1/build/libs/mushokudialogue-1.0.0.jar")
+
+    // GeckoLib
+    modImplementation "software.bernie.geckolib:geckolib-neoforge-${rootProject.minecraft_version}:${rootProject.geckolib_version}"
+
+    // Curios API
+    modImplementation "top.theillusivec4.curios:curios-neoforge:${rootProject.curios_version}"
+
+    // Test Mods & runtime dependencies from MushokuCraft
+    modImplementation fileTree(dir: "${rootProject.projectDir}/../../MushokuCraft/NeoForge_1.21.1/libs", include: "*.jar")
+
+    // Mushoku Craft
+    modImplementation files("${rootProject.projectDir}/../../MushokuCraft/NeoForge_1.21.1/build/libs/mushokucraft-${rootProject.mushokucraft_version}.jar")
 }
 
 processResources {

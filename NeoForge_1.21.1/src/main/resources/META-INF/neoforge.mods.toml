@@ -36,3 +36,11 @@ type="required"
 versionRange="[1.0.0,)"
 ordering="AFTER"
 side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="mushokucraft"
+type="optional"
+versionRange="[0.5.0,)"
+ordering="AFTER"
+side="BOTH"
+

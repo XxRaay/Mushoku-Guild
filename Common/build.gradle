@@ -12,4 +12,11 @@ dependencies {
 
     // Mushoku Dialogue library
     modImplementation files("../../MushokuDialogue/Common/build/libs/mushokudialogue-1.0.0.jar")
+
+    // GeckoLib (required by MushokuCraft)
+    modImplementation "software.bernie.geckolib:geckolib-common-${rootProject.minecraft_version}:${rootProject.geckolib_version}"
+
+    // Mushoku Craft
+    modImplementation files("${rootProject.projectDir}/../../MushokuCraft/Common/build/libs/mushokucraft-${rootProject.mushokucraft_version}.jar")
 }
+

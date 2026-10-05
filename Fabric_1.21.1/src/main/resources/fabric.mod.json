@@ -25,5 +25,8 @@
     "fabric-api": "*",
     "architectury": "*",
     "mushokudialogue": "*"
+  },
+  "suggests": {
+    "mushokucraft": ">=0.5.0"
   }
 }
