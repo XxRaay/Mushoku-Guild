@@ -1,5 +1,6 @@
 package com.mushokuaddons.guild.client.gui;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mushokuaddons.guild.network.OpenCardPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -32,9 +33,19 @@ public class AdventurerCardScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        // Disabled: do not blur or draw default background
+    }
+
+    @Override
+    protected void renderBlurredBackground(float partialTick) {
+        // Disabled: disables Minecraft 1.21 menu blur shader
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // Dark vignette background
-        graphics.fillGradient(0, 0, this.width, this.height, 0x77000000, 0x99000000);
+        RenderSystem.enableBlend();
+        graphics.fill(0, 0, this.width, this.height, 0x66000000);
 
         // Card Drop Shadow
         graphics.fill(cardX - 4, cardY - 4, cardX + cardWidth + 4, cardY + cardHeight + 4, 0x66000000);
@@ -69,9 +80,9 @@ public class AdventurerCardScreen extends Screen {
         // Adventurer Info (Top Left)
         int infoX = cardX + 18;
         int infoY = cardY + 28;
-        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.adventurer").append("§f§l" + data.playerName()), infoX, infoY, 0xFFFFFFFF, false);
-        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.party").append("§6" + data.partyName()), infoX, infoY + 13, 0xFFE0E0E0, false);
-        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.party_rank").append("§e[" + data.effectiveRankLetter() + "]"), infoX, infoY + 26, 0xFFE0E0E0, false);
+        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.adventurer").append("§f§l" + data.playerName()), infoX, infoY, 0xFFFFFFFF, true);
+        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.party").append("§6" + data.partyName()), infoX, infoY + 13, 0xFFE0E0E0, true);
+        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.party_rank").append("§e[" + data.effectiveRankLetter() + "]"), infoX, infoY + 26, 0xFFE0E0E0, true);
 
         // Party members
         if (!data.partyMembers().isEmpty()) {
@@ -80,7 +91,7 @@ public class AdventurerCardScreen extends Screen {
                 membersStr.append(data.partyMembers().get(i)).append(" ");
             }
             if (data.partyMembers().size() > 3) membersStr.append("...");
-            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.party_members").append("§7" + membersStr), infoX, infoY + 39, 0xFF888888, false);
+            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.party_members").append("§7" + membersStr), infoX, infoY + 39, 0xFFAAAAAA, true);
         }
 
         // Section Separator
@@ -88,10 +99,10 @@ public class AdventurerCardScreen extends Screen {
         graphics.fill(cardX + 16, sepY, cardX + cardWidth - 16, sepY + 1, 0x44B8860B);
 
         // Track Record Header (Послужной список)
-        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.track_record"), infoX, sepY + 6, 0xFFFFE082, false);
+        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.track_record"), infoX, sepY + 6, 0xFFFFE082, true);
         Component compCount = Component.translatable("gui.mushokuguild.card.completed_count", data.totalCompleted());
         Component failCount = Component.translatable("gui.mushokuguild.card.failed_count", data.totalFailed());
-        graphics.drawString(this.font, Component.literal("§a").append(compCount).append(" §7| §c").append(failCount), cardX + cardWidth - 145, sepY + 6, 0xFFFFFFFF, false);
+        graphics.drawString(this.font, Component.literal("§a").append(compCount).append(" §7| §c").append(failCount), cardX + cardWidth - 145, sepY + 6, 0xFFFFFFFF, true);
 
         // Rank Breakdown Grid
         int gridY = sepY + 20;
@@ -100,21 +111,21 @@ public class AdventurerCardScreen extends Screen {
         int col3X = infoX + 140;
         int col4X = infoX + 210;
 
-        graphics.drawString(this.font, "§7[F]: §f" + data.completedF(), col1X, gridY, 0xFFCCCCCC, false);
-        graphics.drawString(this.font, "§2[E]: §f" + data.completedE(), col2X, gridY, 0xFFCCCCCC, false);
-        graphics.drawString(this.font, "§1[D]: §f" + data.completedD(), col3X, gridY, 0xFFCCCCCC, false);
-        graphics.drawString(this.font, "§5[C]: §f" + data.completedC(), col4X, gridY, 0xFFCCCCCC, false);
+        graphics.drawString(this.font, "§7[F]: §f" + data.completedF(), col1X, gridY, 0xFFCCCCCC, true);
+        graphics.drawString(this.font, "§2[E]: §f" + data.completedE(), col2X, gridY, 0xFFCCCCCC, true);
+        graphics.drawString(this.font, "§1[D]: §f" + data.completedD(), col3X, gridY, 0xFFCCCCCC, true);
+        graphics.drawString(this.font, "§5[C]: §f" + data.completedC(), col4X, gridY, 0xFFCCCCCC, true);
 
-        graphics.drawString(this.font, "§6[B]: §f" + data.completedB(), col1X, gridY + 13, 0xFFCCCCCC, false);
-        graphics.drawString(this.font, "§b[A]: §f" + data.completedA(), col2X, gridY + 13, 0xFFCCCCCC, false);
-        graphics.drawString(this.font, "§c[S]: §f" + data.completedS(), col3X, gridY + 13, 0xFFCCCCCC, false);
-        graphics.drawString(this.font, "§d[SS]: §f" + data.completedSS(), col4X, gridY + 13, 0xFFCCCCCC, false);
+        graphics.drawString(this.font, "§6[B]: §f" + data.completedB(), col1X, gridY + 13, 0xFFCCCCCC, true);
+        graphics.drawString(this.font, "§b[A]: §f" + data.completedA(), col2X, gridY + 13, 0xFFCCCCCC, true);
+        graphics.drawString(this.font, "§c[S]: §f" + data.completedS(), col3X, gridY + 13, 0xFFCCCCCC, true);
+        graphics.drawString(this.font, "§d[SS]: §f" + data.completedSS(), col4X, gridY + 13, 0xFFCCCCCC, true);
 
         // Penalty debt notice if present
         if (data.penaltyDebt() > 0) {
             graphics.fill(cardX + 16, gridY + 30, cardX + cardWidth - 16, gridY + 44, 0x55880000);
             graphics.renderOutline(cardX + 16, gridY + 30, cardWidth - 32, 14, 0xFFAA2222);
-            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.debt_warning", data.penaltyDebt()), cardX + 22, gridY + 33, 0xFFFF6666, false);
+            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.debt_warning", data.penaltyDebt()), cardX + 22, gridY + 33, 0xFFFF6666, true);
         }
 
         // Mana & Blood Bond Seal Plate (Bottom)
@@ -125,8 +136,6 @@ public class AdventurerCardScreen extends Screen {
 
         graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.card.seal"), cardX + cardWidth / 2, sealY + 6, 0xFF00FFFF);
         graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.card.mana_id").append("§7" + data.manaSignature()), cardX + cardWidth / 2, sealY + 19, 0xFFAAAAAA);
-
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     private void renderCornerDecorations(GuiGraphics graphics, int x, int y, int w, int h) {

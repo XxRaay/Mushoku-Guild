@@ -127,6 +127,10 @@ MushokuGuild/
 ---
 
 ## 5. Журнал структурных изменений
+- **2026-10-05 (v1.2):**
+  - Полное отключение тяжелого размытия заднего плана (Minecraft 1.21 `processBlurEffect`) во всех экранах аддона (`AdventurerCardScreen`, `QuestBoardScreen`) по канону `MushokuCraft` с сохранением резкого 3D мира и полупрозрачным мягким затемнением `RenderSystem.enableBlend()`.
+  - Добавлены тени текста (`dropShadow = true`) во всех экранах для читаемости на любых биомах и освещении.
+  - Создан и внедрен каноничный пиксель-арт спрайт 32x32 для Карты авантюриста (`adventurer_card.png` и `adventurer_card.json`): позолоченная окантовка, темный металлический сплав, сияющий кристалл маны и печать крови.
 - **2026-10-05 (v1.1):**
   - Реализованы консольные команды администратора `GuildAdminCommands` (`/guild spawn_hall`, `/spawn_guild_hall`, `/guild rank set/get`, `/guild debt clear`, `/guild quest complete/reset`).
   - Добавлена процедурная сборка здания гильдии с NPC Мирой, доской заданий, стойкой и освещением (`GuildStructureBuilder`).

@@ -1,5 +1,6 @@
 package com.mushokuaddons.guild.client.gui;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mushokuaddons.guild.network.OpenQuestBoardPacket;
 import com.mushokuaddons.guild.network.TearNoticePacket;
 import dev.architectury.networking.NetworkManager;
@@ -20,12 +21,11 @@ public class QuestBoardScreen extends Screen {
     private final BlockPos boardPos;
     private final List<OpenQuestBoardPacket.BoardQuestEntry> quests;
 
-    private int boardWidth = 400;
-    private int boardHeight = 250;
+    private int boardWidth = 420;
+    private int boardHeight = 260;
     private int boardX;
     private int boardY;
 
-    private int scrollOffset = 0;
     private int selectedQuestIndex = 0;
 
     public QuestBoardScreen(BlockPos boardPos, List<OpenQuestBoardPacket.BoardQuestEntry> quests) {
@@ -44,9 +44,19 @@ public class QuestBoardScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        // Disabled: do not blur or draw default background
+    }
+
+    @Override
+    protected void renderBlurredBackground(float partialTick) {
+        // Disabled: disables Minecraft 1.21 menu blur shader
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // Dim background
-        graphics.fillGradient(0, 0, this.width, this.height, 0x66000000, 0x88000000);
+        RenderSystem.enableBlend();
+        graphics.fill(0, 0, this.width, this.height, 0x66000000);
 
         // Wooden Quest Board Base
         graphics.fill(boardX - 4, boardY - 4, boardX + boardWidth + 4, boardY + boardHeight + 4, 0x66000000);
@@ -66,7 +76,6 @@ public class QuestBoardScreen extends Screen {
         if (quests.isEmpty()) {
             graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.board.empty_title"), boardX + boardWidth / 2, boardY + boardHeight / 2 - 10, 0xFFAAAAAA);
             graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.board.empty_subtitle"), boardX + boardWidth / 2, boardY + boardHeight / 2 + 6, 0xFF777777);
-            super.render(graphics, mouseX, mouseY, partialTick);
             return;
         }
 
@@ -100,8 +109,8 @@ public class QuestBoardScreen extends Screen {
 
             // Rank & title
             String rankCol = getRankColorCode(q.rankLetter());
-            graphics.drawString(this.font, rankCol + "[" + q.rankLetter() + "] §f" + trim(q.title(), 16), listX + 8, itemY + 6, 0xFFFFFFFF, false);
-            graphics.drawString(this.font, "§a" + q.rewardEmeralds() + " §7" + Component.translatable("gui.mushokuguild.board.emeralds_short").getString() + " §8| §c-" + q.penaltyEmeralds(), listX + 8, itemY + 16, 0xFFAAAAAA, false);
+            graphics.drawString(this.font, rankCol + "[" + q.rankLetter() + "] §f" + trim(q.title(), 16), listX + 8, itemY + 6, 0xFFFFFFFF, true);
+            graphics.drawString(this.font, "§a" + q.rewardEmeralds() + " §7" + Component.translatable("gui.mushokuguild.board.emeralds_short").getString() + " §8| §c-" + q.penaltyEmeralds(), listX + 8, itemY + 16, 0xFFAAAAAA, true);
         }
 
         // Right side: Selected Quest Parchment Detail View
@@ -171,8 +180,6 @@ public class QuestBoardScreen extends Screen {
             graphics.renderOutline(btnX, btnY, btnW, btnH, btnBorder);
             graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.board.tear_btn"), btnX + btnW / 2, btnY + 6, 0xFFFFFFFF);
         }
-
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     private String getRankColorCode(String letter) {
@@ -200,13 +207,16 @@ public class QuestBoardScreen extends Screen {
             int listWidth = 160;
             int listX = boardX + 16;
             int listY = boardY + 36;
+            int listHeight = boardHeight - 48;
 
             for (int i = 0; i < quests.size(); i++) {
                 int itemY = listY + 4 + (i * 32);
+                if (itemY + 28 > listY + listHeight) break;
+
                 if (mouseX >= listX + 4 && mouseX <= listX + listWidth - 4 &&
                     mouseY >= itemY && mouseY <= itemY + 28) {
                     selectedQuestIndex = i;
-                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.2f));
+                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
                     return true;
                 }
             }
@@ -215,7 +225,7 @@ public class QuestBoardScreen extends Screen {
             if (selectedQuestIndex >= 0 && selectedQuestIndex < quests.size()) {
                 int detailX = listX + listWidth + 12;
                 int detailWidth = boardWidth - listWidth - 44;
-                int detailHeight = boardHeight - 48;
+                int detailHeight = listHeight;
                 int btnX = detailX + detailWidth - 110;
                 int btnY = listY + detailHeight - 26;
                 int btnW = 100;
