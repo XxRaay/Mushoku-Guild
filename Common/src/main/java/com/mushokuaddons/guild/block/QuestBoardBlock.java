@@ -34,6 +34,16 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.mushokuaddons.guild.init.ModItems;
+import com.mushokuaddons.guild.item.QuestNoticeItem;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.item.ItemStack;
+
 public class QuestBoardBlock extends BaseEntityBlock {
     public static final MapCodec<QuestBoardBlock> CODEC = simpleCodec(QuestBoardBlock::new);
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
@@ -96,6 +106,28 @@ public class QuestBoardBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+        if (stack.is(ModItems.QUEST_NOTICE.get())) {
+            String questId = QuestNoticeItem.getQuestId(stack);
+            if (questId != null) {
+                if (!level.isClientSide()) {
+                    BlockEntity be = level.getBlockEntity(pos);
+                    if (be instanceof QuestBoardBlockEntity boardBe) {
+                        boardBe.addQuest(questId);
+                        stack.shrink(1);
+                        level.playSound(null, pos, SoundEvents.BOOK_PUT, SoundSource.BLOCKS, 1.0f, 1.0f);
+                        GuildQuest quest = QuestPool.getById(questId);
+                        String qTitle = quest != null ? quest.title() : questId;
+                        player.sendSystemMessage(Component.translatable("message.mushokuguild.notice_returned", qTitle).withStyle(ChatFormatting.YELLOW));
+                    }
+                }
+                return ItemInteractionResult.sidedSuccess(level.isClientSide());
+            }
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
             BlockEntity be = level.getBlockEntity(pos);
@@ -112,6 +144,7 @@ public class QuestBoardBlock extends BaseEntityBlock {
                                 q.rank().getLetter(),
                                 q.client(),
                                 q.description(),
+                                q.getFormattedObjective(),
                                 q.targetCount(),
                                 q.rewardEmeralds(),
                                 q.penaltyEmeralds(),

@@ -47,6 +47,7 @@ public class QuestNoticeItem extends Item {
             if (quest != null) {
                 tooltip.add(quest.getFormattedTitle());
                 tooltip.add(Component.translatable("item.mushokuguild.quest_notice.client").append("§f" + quest.client()));
+                tooltip.add(Component.translatable("gui.mushokuguild.board.objective").append("§e" + quest.getFormattedObjective()));
                 tooltip.add(Component.translatable("item.mushokuguild.quest_notice.reward", quest.rewardEmeralds()).withStyle(ChatFormatting.GREEN));
                 tooltip.add(Component.translatable("item.mushokuguild.quest_notice.penalty", quest.penaltyEmeralds()).withStyle(ChatFormatting.RED));
                 if (quest.isTimed()) {

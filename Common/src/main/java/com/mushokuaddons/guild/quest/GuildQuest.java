@@ -30,4 +30,54 @@ public record GuildQuest(
         int secs = timeLimitSeconds % 60;
         return String.format("%02d:%02d", mins, secs);
     }
+
+    public String getFormattedObjective() {
+        String targetName = getTargetDisplayName();
+        return switch (type) {
+            case KILL_ENTITY -> Component.translatable("quest.objective.kill", targetName, targetCount).getString();
+            case GATHER_ITEM -> Component.translatable("quest.objective.gather", targetName, targetCount).getString();
+            case EXPLORE -> Component.translatable("quest.objective.explore", targetName).getString();
+        };
+    }
+
+    public String getShortObjective() {
+        String targetName = getTargetDisplayName();
+        return switch (type) {
+            case KILL_ENTITY -> Component.translatable("quest.objective.kill_short", targetName).getString();
+            case GATHER_ITEM -> Component.translatable("quest.objective.gather_short", targetName).getString();
+            case EXPLORE -> Component.translatable("quest.objective.explore_short", targetName).getString();
+        };
+    }
+
+    public String getTargetDisplayName() {
+        try {
+            net.minecraft.resources.ResourceLocation rl = net.minecraft.resources.ResourceLocation.parse(targetId);
+            if (type == QuestObjectiveType.KILL_ENTITY) {
+                if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.containsKey(rl)) {
+                    var entityType = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(rl);
+                    if (entityType != null) {
+                        return entityType.getDescription().getString();
+                    }
+                }
+            } else if (type == QuestObjectiveType.GATHER_ITEM) {
+                if (net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(rl)) {
+                    var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(rl);
+                    if (item != null) {
+                        return item.getDescription().getString();
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        String path = targetId.contains(":") ? targetId.split(":")[1] : targetId;
+        String[] words = path.split("_");
+        StringBuilder sb = new StringBuilder();
+        for (String w : words) {
+            if (!w.isEmpty()) {
+                if (sb.length() > 0) sb.append(" ");
+                sb.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+            }
+        }
+        return sb.toString();
+    }
 }

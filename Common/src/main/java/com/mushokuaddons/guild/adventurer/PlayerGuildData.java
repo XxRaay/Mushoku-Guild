@@ -102,6 +102,10 @@ public class PlayerGuildData {
         this.penaltyDebt = 0;
     }
 
+    public void reduceDebt(int amount) {
+        this.penaltyDebt = Math.max(0, this.penaltyDebt - amount);
+    }
+
     public void resetActiveQuest(ServerPlayer player) {
         this.activeQuest = null;
         save(player);
@@ -257,13 +261,14 @@ public class PlayerGuildData {
 
     public void syncQuestToClient(ServerPlayer player) {
         if (activeQuest == null) {
-            NetworkManager.sendToPlayer(player, new SyncActiveQuestPacket("", "", "", 0, 0, 0, 0, false));
+            NetworkManager.sendToPlayer(player, new SyncActiveQuestPacket("", "", "", "", 0, 0, 0, 0, false));
         } else {
             GuildQuest q = activeQuest.getQuest();
             NetworkManager.sendToPlayer(player, new SyncActiveQuestPacket(
                     q.id(),
                     q.title(),
                     q.rank().getLetter(),
+                    q.getFormattedObjective(),
                     activeQuest.getCurrentProgress(),
                     q.targetCount(),
                     activeQuest.getTimeRemainingTicks(),

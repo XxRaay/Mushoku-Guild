@@ -31,5 +31,11 @@ public class GuildNetworking {
                 context.queue(() -> packet.handle(sp));
             }
         });
+
+        NetworkManager.registerReceiver(NetworkManager.Side.C2S, ReturnNoticePacket.TYPE, ReturnNoticePacket.STREAM_CODEC, (packet, context) -> {
+            if (context.getPlayer() instanceof ServerPlayer sp) {
+                context.queue(() -> packet.handle(sp));
+            }
+        });
     }
 }

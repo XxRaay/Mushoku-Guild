@@ -22,12 +22,14 @@ public record OpenQuestBoardPacket(
                 ByteBufCodecs.STRING_UTF8.encode(buf, val.rankLetter());
                 ByteBufCodecs.STRING_UTF8.encode(buf, val.client());
                 ByteBufCodecs.STRING_UTF8.encode(buf, val.description());
+                ByteBufCodecs.STRING_UTF8.encode(buf, val.objective());
                 ByteBufCodecs.INT.encode(buf, val.targetCount());
                 ByteBufCodecs.INT.encode(buf, val.rewardEmeralds());
                 ByteBufCodecs.INT.encode(buf, val.penaltyEmeralds());
                 ByteBufCodecs.INT.encode(buf, val.timeLimitSeconds());
             },
             buf -> new BoardQuestEntry(
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),
@@ -57,6 +59,7 @@ public record OpenQuestBoardPacket(
             String rankLetter,
             String client,
             String description,
+            String objective,
             int targetCount,
             int rewardEmeralds,
             int penaltyEmeralds,

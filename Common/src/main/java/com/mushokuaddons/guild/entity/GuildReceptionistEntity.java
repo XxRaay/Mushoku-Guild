@@ -28,6 +28,10 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -152,7 +156,42 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
                         })));
             }
 
-            // 4. Reissue lost card
+            // 4. Pay disciplinary debt if present
+            if (guildData.getPenaltyDebt() > 0) {
+                int debt = guildData.getPenaltyDebt();
+                int playerEmeralds = player.getInventory().countItem(Items.EMERALD);
+                if (playerEmeralds >= debt) {
+                    n.choice("pay_debt_full", c -> c
+                            .text(Component.translatable("dialogue.mushokuguild.pay_debt_full", debt))
+                            .action(ChoiceAction.run((sp, ctx) -> {
+                                PlayerGuildData.deductEmeralds(sp, debt);
+                                guildData.clearDebt();
+                                guildData.save(sp);
+                                sp.sendSystemMessage(Component.translatable("message.mushokuguild.debt_cleared", debt));
+                                sp.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.2f);
+                                com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
+                            })));
+                } else if (playerEmeralds > 0) {
+                    n.choice("pay_debt_partial", c -> c
+                            .text(Component.translatable("dialogue.mushokuguild.pay_debt_partial", playerEmeralds, debt))
+                            .action(ChoiceAction.run((sp, ctx) -> {
+                                PlayerGuildData.deductEmeralds(sp, playerEmeralds);
+                                guildData.reduceDebt(playerEmeralds);
+                                guildData.save(sp);
+                                sp.sendSystemMessage(Component.translatable("message.mushokuguild.debt_partially_paid", playerEmeralds, guildData.getPenaltyDebt()));
+                                sp.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0f, 1.0f);
+                                com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
+                            })));
+                } else {
+                    n.choice("pay_debt_none", c -> c
+                            .text(Component.translatable("dialogue.mushokuguild.pay_debt_full", debt))
+                            .condition(sp -> false)
+                            .visibleWhenDisabled(true)
+                            .disabledTooltip(Component.translatable("dialogue.mushokuguild.pay_debt_need", debt)));
+                }
+            }
+
+            // 5. Reissue lost card
             if (!hasAdventurerCard(player)) {
                 boolean hasEmeralds = player.getInventory().countItem(Items.EMERALD) >= 5;
                 n.choice("reissue_card", c -> c
@@ -171,17 +210,17 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
                         })));
             }
 
-            // 5. Party options
+            // 6. Party options
             n.choice("party_menu", c -> c
                     .text(Component.translatable("dialogue.mushokuguild.party_menu"))
                     .action(ChoiceAction.goTo("party_menu")));
 
-            // 6. Guild Info
+            // 7. Guild Info
             n.choice("info", c -> c
                     .text(Component.translatable("dialogue.mushokuguild.info_choice"))
                     .action(ChoiceAction.goTo("guild_info")));
 
-            // 7. Exit
+            // 8. Exit
             n.choice("exit", c -> c
                     .text(Component.translatable("dialogue.mushokuguild.goodbye"))
                     .action(ChoiceAction.close()));
@@ -218,14 +257,29 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
                             })));
                 }
             } else {
-                // If leader, can invite nearby players
+                // If leader, can rename and invite
                 if (party.isLeader(player.getUUID())) {
-                    List<ServerPlayer> nearbyPlayers = player.serverLevel().getPlayers(p ->
-                            p != player && p.distanceToSqr(player) <= 100.0 && !partyManager.isInParty(p.getUUID()));
+                    // Rename party option
+                    n.choice("rename_party", c -> c
+                            .text(Component.translatable("dialogue.mushokuguild.rename_party"))
+                            .action(ChoiceAction.goTo("party_rename_menu")));
 
-                    for (ServerPlayer candidate : nearbyPlayers) {
+                    // List candidates to invite
+                    List<ServerPlayer> candidates = new ArrayList<>(player.serverLevel().getPlayers(p ->
+                            p != player && !partyManager.isInParty(p.getUUID())));
+                    candidates.sort((p1, p2) -> Double.compare(p1.distanceToSqr(player), p2.distanceToSqr(player)));
+
+                    int count = 0;
+                    for (ServerPlayer candidate : candidates) {
+                        if (count++ >= 8) break;
+                        UUID pending = partyManager.getPendingInvite(candidate.getUUID());
+                        boolean alreadyInvited = pending != null && pending.equals(party.getId());
                         n.choice("invite_" + candidate.getGameProfile().getName(), c -> c
-                                .text(Component.translatable("dialogue.mushokuguild.invite_candidate", candidate.getGameProfile().getName()))
+                                .text(Component.translatable(alreadyInvited ?
+                                        "dialogue.mushokuguild.invite_already_sent" :
+                                        "dialogue.mushokuguild.invite_candidate", candidate.getGameProfile().getName()))
+                                .condition(sp -> !alreadyInvited)
+                                .visibleWhenDisabled(true)
                                 .action(ChoiceAction.run((sp, ctx) -> {
                                     partyManager.invitePlayer(sp, candidate);
                                     com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
@@ -245,6 +299,41 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
             n.choice("back", c -> c
                     .text(Component.translatable("dialogue.mushokuguild.back"))
                     .action(ChoiceAction.goTo("main_menu")));
+        });
+
+        // Party Rename submenu
+        builder.node("party_rename_menu", n -> {
+            n.speaker(Component.translatable("entity.mushokuguild.guild_receptionist"));
+            n.text(Component.translatable("dialogue.mushokuguild.party_rename_intro"));
+
+            String[] presets = new String[]{
+                    "Тупик",
+                    "Клыки чёрного волка",
+                    "Серебряный рассвет",
+                    "Слепящий луч",
+                    "Всадники шторма"
+            };
+
+            for (String preset : presets) {
+                n.choice("preset_" + Math.abs(preset.hashCode()), c -> c
+                        .text(Component.literal("§6❖ §f" + preset))
+                        .action(ChoiceAction.run((sp, ctx) -> {
+                            partyManager.renameParty(sp, preset);
+                            com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
+                        })));
+            }
+
+            // Custom prompt via chat
+            n.choice("custom_name", c -> c
+                    .text(Component.translatable("dialogue.mushokuguild.party_rename_custom"))
+                    .action(ChoiceAction.run((sp, ctx) -> {
+                        sp.sendSystemMessage(Component.translatable("message.mushokuguild.party_rename_prompt"));
+                        ChoiceAction.close().execute(sp, ctx);
+                    })));
+
+            n.choice("back_party", c -> c
+                    .text(Component.translatable("dialogue.mushokuguild.back"))
+                    .action(ChoiceAction.goTo("party_menu")));
         });
     }
 

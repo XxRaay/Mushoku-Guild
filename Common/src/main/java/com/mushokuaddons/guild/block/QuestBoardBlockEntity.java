@@ -41,6 +41,15 @@ public class QuestBoardBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    public boolean addQuest(String questId) {
+        if (!availableQuestIds.contains(questId)) {
+            availableQuestIds.add(questId);
+            setChanged();
+            return true;
+        }
+        return false;
+    }
+
     public static void serverTick(Level level, BlockPos pos, BlockState state, QuestBoardBlockEntity entity) {
         if (entity.availableQuestIds.isEmpty()) {
             entity.refreshQuests();

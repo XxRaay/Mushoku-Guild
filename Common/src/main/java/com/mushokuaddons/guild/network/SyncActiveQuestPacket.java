@@ -10,6 +10,7 @@ public record SyncActiveQuestPacket(
         String questId,
         String title,
         String rankLetter,
+        String objective,
         int currentProgress,
         int targetCount,
         int timeRemainingTicks,
@@ -23,6 +24,7 @@ public record SyncActiveQuestPacket(
                 ByteBufCodecs.STRING_UTF8.encode(buf, val.questId());
                 ByteBufCodecs.STRING_UTF8.encode(buf, val.title());
                 ByteBufCodecs.STRING_UTF8.encode(buf, val.rankLetter());
+                ByteBufCodecs.STRING_UTF8.encode(buf, val.objective());
                 ByteBufCodecs.INT.encode(buf, val.currentProgress());
                 ByteBufCodecs.INT.encode(buf, val.targetCount());
                 ByteBufCodecs.INT.encode(buf, val.timeRemainingTicks());
@@ -30,6 +32,7 @@ public record SyncActiveQuestPacket(
                 ByteBufCodecs.BOOL.encode(buf, val.isCompleted());
             },
             buf -> new SyncActiveQuestPacket(
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),

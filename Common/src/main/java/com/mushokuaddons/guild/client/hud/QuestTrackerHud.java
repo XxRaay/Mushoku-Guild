@@ -8,6 +8,7 @@ public class QuestTrackerHud {
     public static String questId = "";
     public static String title = "";
     public static String rankLetter = "F";
+    public static String objective = "";
     public static int currentProgress = 0;
     public static int targetCount = 0;
     public static int timeRemainingTicks = 0;
@@ -29,8 +30,8 @@ public class QuestTrackerHud {
         Font font = mc.font;
         int x = 12;
         int y = 50;
-        int width = 160;
-        int height = 54;
+        int width = 180;
+        int height = 66;
 
         // Dark fantasy banner background
         graphics.fill(x, y, x + width, y + height, 0xCC14110E);
@@ -42,11 +43,15 @@ public class QuestTrackerHud {
 
         // Header: [Rank] Title
         String rankStr = "[" + rankLetter + "] ";
-        graphics.drawString(font, rankStr + title, x + 8, y + 6, 0xFFFFFFFF, false);
+        graphics.drawString(font, rankStr + title, x + 8, y + 6, 0xFFFFFFFF, true);
+
+        // Objective line
+        String objDisplay = objective.isEmpty() ? "" : objective;
+        graphics.drawString(font, "§7" + net.minecraft.network.chat.Component.translatable("hud.mushokuguild.quest.target_label").getString() + " §e" + objDisplay, x + 8, y + 18, 0xFFFFFFFF, true);
 
         // Objective Progress Bar
         int barX = x + 8;
-        int barY = y + 18;
+        int barY = y + 30;
         int barWidth = width - 16;
         int barHeight = 8;
 
@@ -58,12 +63,8 @@ public class QuestTrackerHud {
         int fillCol = isCompleted ? 0xFF4CAF50 : 0xFFFFD700;
         graphics.fill(barX + 1, barY + 1, barX + fillWidth - 1, barY + barHeight - 1, fillCol);
 
-        // Progress Text
-        String progressStr = isCompleted ? "§a" + net.minecraft.network.chat.Component.translatable("hud.mushokuguild.quest.completed").getString() : (currentProgress + " / " + targetCount);
-        graphics.drawString(font, progressStr, barX + barWidth - font.width(progressStr) - 2, barY + 10, 0xFFE0E0E0, false);
-
-        // Timer or Status line
-        int bottomY = y + 38;
+        // Bottom row: Timer / Status on Left, Progress Count on Right
+        int bottomY = y + 44;
         if (timeRemainingTicks > 0) {
             int totalSecs = timeRemainingTicks / 20;
             int mins = totalSecs / 60;
@@ -71,12 +72,16 @@ public class QuestTrackerHud {
             boolean lowTime = totalSecs < 60;
             String timeCol = lowTime ? (totalSecs % 2 == 0 ? "§c" : "§4") : "§6";
             String timerStr = timeCol + "⏳ " + String.format("%02d:%02d", mins, secs);
-            graphics.drawString(font, timerStr, x + 8, bottomY, 0xFFFFFFFF, false);
+            graphics.drawString(font, timerStr, x + 8, bottomY, 0xFFFFFFFF, true);
         } else if (isCompleted) {
-            graphics.drawString(font, "§a" + net.minecraft.network.chat.Component.translatable("hud.mushokuguild.quest.return_mira").getString(), x + 8, bottomY, 0xFF81C784, false);
+            graphics.drawString(font, "§a" + net.minecraft.network.chat.Component.translatable("hud.mushokuguild.quest.return_mira").getString(), x + 8, bottomY, 0xFF81C784, true);
         } else {
-            graphics.drawString(font, "§7" + net.minecraft.network.chat.Component.translatable("hud.mushokuguild.quest.penalty", penaltyEmeralds).getString(), x + 8, bottomY, 0xFFAAAAAA, false);
+            graphics.drawString(font, "§7" + net.minecraft.network.chat.Component.translatable("hud.mushokuguild.quest.penalty", penaltyEmeralds).getString(), x + 8, bottomY, 0xFFAAAAAA, true);
         }
+
+        // Progress Text on Right
+        String progressStr = isCompleted ? "§a✔ " + net.minecraft.network.chat.Component.translatable("hud.mushokuguild.quest.completed").getString() : (currentProgress + " / " + targetCount);
+        graphics.drawString(font, progressStr, barX + barWidth - font.width(progressStr), bottomY, 0xFFE0E0E0, true);
     }
 
     private static int getRankColor(String letter) {

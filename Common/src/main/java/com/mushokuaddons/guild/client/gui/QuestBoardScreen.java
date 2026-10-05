@@ -17,6 +17,11 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.mushokuaddons.guild.init.ModItems;
+import com.mushokuaddons.guild.item.QuestNoticeItem;
+import com.mushokuaddons.guild.network.ReturnNoticePacket;
+import net.minecraft.world.item.ItemStack;
+
 public class QuestBoardScreen extends Screen {
     private final BlockPos boardPos;
     private final List<OpenQuestBoardPacket.BoardQuestEntry> quests;
@@ -74,8 +79,22 @@ public class QuestBoardScreen extends Screen {
         graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.board.title"), boardX + boardWidth / 2, bannerY + 6, 0xFFFFE082);
 
         if (quests.isEmpty()) {
-            graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.board.empty_title"), boardX + boardWidth / 2, boardY + boardHeight / 2 - 10, 0xFFAAAAAA);
-            graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.board.empty_subtitle"), boardX + boardWidth / 2, boardY + boardHeight / 2 + 6, 0xFF777777);
+            graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.board.empty_title"), boardX + boardWidth / 2, boardY + boardHeight / 2 - 20, 0xFFAAAAAA);
+            graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.board.empty_subtitle"), boardX + boardWidth / 2, boardY + boardHeight / 2 - 4, 0xFF777777);
+
+            ItemStack heldNotice = findNoticeInPlayerInv();
+            if (!heldNotice.isEmpty()) {
+                int retBtnW = 140;
+                int retBtnH = 20;
+                int retBtnX = boardX + (boardWidth - retBtnW) / 2;
+                int retBtnY = boardY + boardHeight / 2 + 18;
+                boolean retHovered = mouseX >= retBtnX && mouseX <= retBtnX + retBtnW && mouseY >= retBtnY && mouseY <= retBtnY + retBtnH;
+                int retBg = retHovered ? 0xFF4E6B4E : 0xFF2E4B2E;
+                int retBorder = retHovered ? 0xFF81C784 : 0xFF1B331B;
+                graphics.fill(retBtnX, retBtnY, retBtnX + retBtnW, retBtnY + retBtnH, retBg);
+                graphics.renderOutline(retBtnX, retBtnY, retBtnW, retBtnH, retBorder);
+                graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.board.return_btn"), retBtnX + retBtnW / 2, retBtnY + 6, 0xFFFFFFFF);
+            }
             return;
         }
 
@@ -130,17 +149,17 @@ public class QuestBoardScreen extends Screen {
         if (selectedQuestIndex >= 0 && selectedQuestIndex < quests.size()) {
             OpenQuestBoardPacket.BoardQuestEntry selected = quests.get(selectedQuestIndex);
 
-            int textY = detailY + 14;
+            int textY = detailY + 12;
             // Title & Rank
             String rankCol = getRankColorCode(selected.rankLetter());
             graphics.drawString(this.font, rankCol + Component.translatable("gui.mushokuguild.board.rank_label", selected.rankLetter()).getString(), detailX + 12, textY, 0xFF2A1C0E, false);
-            textY += 13;
+            textY += 12;
 
             graphics.drawString(this.font, "§l" + selected.title(), detailX + 12, textY, 0xFF1B1107, false);
-            textY += 13;
+            textY += 12;
 
             graphics.drawString(this.font, Component.translatable("gui.mushokuguild.board.client").append("§5" + selected.client()), detailX + 12, textY, 0xFF555555, false);
-            textY += 12;
+            textY += 11;
 
             // Separator
             graphics.fill(detailX + 10, textY, detailX + detailWidth - 10, textY + 1, 0xFFC7A76D);
@@ -153,24 +172,36 @@ public class QuestBoardScreen extends Screen {
                 textY += 10;
             }
 
+            // Objective Box
+            if (selected.objective() != null && !selected.objective().isEmpty()) {
+                textY += 4;
+                graphics.fill(detailX + 10, textY, detailX + detailWidth - 10, textY + 16, 0x14000000);
+                graphics.renderOutline(detailX + 10, textY, detailWidth - 20, 16, 0xFFBCAAA4);
+                graphics.drawString(this.font, "§8" + Component.translatable("gui.mushokuguild.board.objective").getString() + " §1§l" + selected.objective(), detailX + 14, textY + 4, 0xFF0D47A1, false);
+            }
+
             // Stats bottom area
-            int statsY = detailY + detailHeight - 56;
+            int statsY = detailY + detailHeight - 68;
             graphics.fill(detailX + 10, statsY, detailX + detailWidth - 10, statsY + 1, 0xFFC7A76D);
-            statsY += 5;
 
-            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.board.reward").append("§a§l" + selected.rewardEmeralds() + " " + Component.translatable("gui.mushokuguild.board.emeralds_short").getString()), detailX + 12, statsY, 0xFF006600, false);
-            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.board.penalty").append("§c" + selected.penaltyEmeralds() + " " + Component.translatable("gui.mushokuguild.board.emeralds_short").getString()), detailX + 12, statsY + 11, 0xFF880000, false);
+            // Line 1: Reward and Penalty
+            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.board.reward").append("§2§l" + selected.rewardEmeralds() + " " + Component.translatable("gui.mushokuguild.board.emeralds_short").getString()), detailX + 12, statsY + 5, 0xFF1B5E20, false);
+            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.board.penalty").append("§4§l" + selected.penaltyEmeralds() + " " + Component.translatable("gui.mushokuguild.board.emeralds_short").getString()), detailX + 12, statsY + 16, 0xFFB71C1C, false);
 
-            Component timeComp = selected.timeLimitSeconds() > 0 ?
-                    Component.translatable("gui.mushokuguild.board.time_limit").append("§e" + (selected.timeLimitSeconds() / 60) + " " + Component.translatable("gui.mushokuguild.board.time_minutes", (selected.timeLimitSeconds() / 60)).getString()) :
-                    Component.translatable("gui.mushokuguild.board.time_limit").append(Component.translatable("gui.mushokuguild.board.time_unlimited"));
-            graphics.drawString(this.font, timeComp, detailX + 12, statsY + 22, 0xFF666666, false);
+            // Line 2: Time limit in dark high-contrast style
+            String timeVal = selected.timeLimitSeconds() > 0 ?
+                    "§9§l" + (selected.timeLimitSeconds() / 60) + " " + Component.translatable("gui.mushokuguild.board.time_minutes", (selected.timeLimitSeconds() / 60)).getString() :
+                    "§2§l" + Component.translatable("gui.mushokuguild.board.time_unlimited").getString();
+            Component timeComp = Component.translatable("gui.mushokuguild.board.time_limit").append(timeVal);
+            graphics.drawString(this.font, timeComp, detailX + 12, statsY + 28, 0xFF3E2723, false);
 
-            // "СОРВАТЬ ОБЪЯВЛЕНИЕ" Button
-            int btnX = detailX + detailWidth - 110;
+            // Bottom Buttons row: statsY + 42 = detailY + detailHeight - 26
             int btnY = detailY + detailHeight - 26;
-            int btnW = 100;
             int btnH = 20;
+
+            // "СОРВАТЬ ОБЪЯВЛЕНИЕ" Button (Right side)
+            int btnW = 95;
+            int btnX = detailX + detailWidth - btnW - 10;
 
             boolean btnHovered = mouseX >= btnX && mouseX <= btnX + btnW && mouseY >= btnY && mouseY <= btnY + btnH;
             int btnBg = btnHovered ? 0xFF8D6E63 : 0xFF5D4037;
@@ -179,7 +210,31 @@ public class QuestBoardScreen extends Screen {
             graphics.fill(btnX, btnY, btnX + btnW, btnY + btnH, btnBg);
             graphics.renderOutline(btnX, btnY, btnW, btnH, btnBorder);
             graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.board.tear_btn"), btnX + btnW / 2, btnY + 6, 0xFFFFFFFF);
+
+            // "ПОВЕСИТЬ ЛИСТОК" Button (Left side, if player has a notice in inventory)
+            ItemStack heldNotice = findNoticeInPlayerInv();
+            if (!heldNotice.isEmpty()) {
+                int retBtnX = detailX + 10;
+                int retBtnW = 95;
+                boolean retHovered = mouseX >= retBtnX && mouseX <= retBtnX + retBtnW && mouseY >= btnY && mouseY <= btnY + btnH;
+                int retBg = retHovered ? 0xFF4E6B4E : 0xFF2E4B2E;
+                int retBorder = retHovered ? 0xFF81C784 : 0xFF1B331B;
+
+                graphics.fill(retBtnX, btnY, retBtnX + retBtnW, btnY + btnH, retBg);
+                graphics.renderOutline(retBtnX, btnY, retBtnW, btnH, retBorder);
+                graphics.drawCenteredString(this.font, Component.translatable("gui.mushokuguild.board.return_btn"), retBtnX + retBtnW / 2, btnY + 6, 0xFFFFFFFF);
+            }
         }
+    }
+
+    private ItemStack findNoticeInPlayerInv() {
+        if (Minecraft.getInstance().player == null) return ItemStack.EMPTY;
+        for (ItemStack stack : Minecraft.getInstance().player.getInventory().items) {
+            if (stack.is(ModItems.QUEST_NOTICE.get())) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
     }
 
     private String getRankColorCode(String letter) {
@@ -204,6 +259,24 @@ public class QuestBoardScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
+            // Handle Return Notice button on empty board
+            if (quests.isEmpty()) {
+                ItemStack heldNotice = findNoticeInPlayerInv();
+                if (!heldNotice.isEmpty()) {
+                    int retBtnW = 140;
+                    int retBtnH = 20;
+                    int retBtnX = boardX + (boardWidth - retBtnW) / 2;
+                    int retBtnY = boardY + boardHeight / 2 + 18;
+                    if (mouseX >= retBtnX && mouseX <= retBtnX + retBtnW && mouseY >= retBtnY && mouseY <= retBtnY + retBtnH) {
+                        String qId = QuestNoticeItem.getQuestId(heldNotice);
+                        NetworkManager.sendToServer(new ReturnNoticePacket(boardPos, qId != null ? qId : ""));
+                        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PUT, 1.0f));
+                        return true;
+                    }
+                }
+                return super.mouseClicked(mouseX, mouseY, button);
+            }
+
             int listWidth = 160;
             int listX = boardX + 16;
             int listY = boardY + 36;
@@ -221,16 +294,17 @@ public class QuestBoardScreen extends Screen {
                 }
             }
 
-            // Check "Tear Notice" button click
+            // Check Buttons on detail view
             if (selectedQuestIndex >= 0 && selectedQuestIndex < quests.size()) {
                 int detailX = listX + listWidth + 12;
                 int detailWidth = boardWidth - listWidth - 44;
                 int detailHeight = listHeight;
-                int btnX = detailX + detailWidth - 110;
                 int btnY = listY + detailHeight - 26;
-                int btnW = 100;
                 int btnH = 20;
 
+                // "Tear Notice" button click
+                int btnW = 95;
+                int btnX = detailX + detailWidth - btnW - 10;
                 if (mouseX >= btnX && mouseX <= btnX + btnW && mouseY >= btnY && mouseY <= btnY + btnH) {
                     OpenQuestBoardPacket.BoardQuestEntry tornQuest = quests.remove(selectedQuestIndex);
                     NetworkManager.sendToServer(new TearNoticePacket(boardPos, tornQuest.id()));
@@ -240,6 +314,19 @@ public class QuestBoardScreen extends Screen {
                         selectedQuestIndex = Math.max(0, quests.size() - 1);
                     }
                     return true;
+                }
+
+                // "Return Notice" button click
+                ItemStack heldNotice = findNoticeInPlayerInv();
+                if (!heldNotice.isEmpty()) {
+                    int retBtnX = detailX + 10;
+                    int retBtnW = 95;
+                    if (mouseX >= retBtnX && mouseX <= retBtnX + retBtnW && mouseY >= btnY && mouseY <= btnY + btnH) {
+                        String qId = QuestNoticeItem.getQuestId(heldNotice);
+                        NetworkManager.sendToServer(new ReturnNoticePacket(boardPos, qId != null ? qId : ""));
+                        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PUT, 1.0f));
+                        return true;
+                    }
                 }
             }
         }

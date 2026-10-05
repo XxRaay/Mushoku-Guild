@@ -68,6 +68,29 @@ public class GuildPartyManager extends SavedData {
         return party;
     }
 
+    public boolean renameParty(ServerPlayer leader, String newName) {
+        GuildParty party = getPartyByPlayer(leader.getUUID());
+        if (party == null || !party.isLeader(leader.getUUID())) {
+            leader.sendSystemMessage(Component.translatable("message.mushokuguild.party_leader_only").withStyle(net.minecraft.ChatFormatting.RED));
+            return false;
+        }
+
+        String clean = newName.trim();
+        if (clean.isEmpty()) return false;
+        if (clean.length() > 28) clean = clean.substring(0, 28);
+
+        party.setName(clean);
+        setDirty();
+
+        for (UUID memberId : party.getMembers()) {
+            ServerPlayer member = leader.server.getPlayerList().getPlayer(memberId);
+            if (member != null) {
+                member.sendSystemMessage(Component.translatable("message.mushokuguild.party_renamed", clean).withStyle(net.minecraft.ChatFormatting.GREEN));
+            }
+        }
+        return true;
+    }
+
     public boolean invitePlayer(ServerPlayer leader, ServerPlayer target) {
         GuildParty party = getPartyByPlayer(leader.getUUID());
         if (party == null || !party.isLeader(leader.getUUID())) {

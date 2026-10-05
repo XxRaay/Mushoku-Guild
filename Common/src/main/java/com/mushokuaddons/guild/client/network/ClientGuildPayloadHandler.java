@@ -21,6 +21,7 @@ public class ClientGuildPayloadHandler {
         QuestTrackerHud.questId = packet.questId();
         QuestTrackerHud.title = packet.title();
         QuestTrackerHud.rankLetter = packet.rankLetter();
+        QuestTrackerHud.objective = packet.objective();
         QuestTrackerHud.currentProgress = packet.currentProgress();
         QuestTrackerHud.targetCount = packet.targetCount();
         QuestTrackerHud.timeRemainingTicks = packet.timeRemainingTicks();
