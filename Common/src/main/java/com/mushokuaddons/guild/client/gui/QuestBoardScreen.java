@@ -32,6 +32,8 @@ public class QuestBoardScreen extends Screen {
     private int boardY;
 
     private int selectedQuestIndex = 0;
+    private int questScrollOffset = 0;
+    private boolean isDraggingQuestScroll = false;
 
     public QuestBoardScreen(BlockPos boardPos, List<OpenQuestBoardPacket.BoardQuestEntry> quests) {
         super(Component.translatable("gui.mushokuguild.board.screen_title"));
@@ -46,6 +48,9 @@ public class QuestBoardScreen extends Screen {
         boardHeight = Math.min(260, this.height - 30);
         boardX = (this.width - boardWidth) / 2;
         boardY = (this.height - boardHeight) / 2;
+        int maxVisibleQuests = Math.max(1, (boardHeight - 48 - 8) / 32);
+        int maxScroll = Math.max(0, quests.size() - maxVisibleQuests);
+        questScrollOffset = Math.max(0, Math.min(questScrollOffset, maxScroll));
     }
 
     @Override
@@ -107,29 +112,68 @@ public class QuestBoardScreen extends Screen {
         graphics.fill(listX, listY, listX + listWidth, listY + listHeight, 0xFF261916);
         graphics.renderOutline(listX, listY, listWidth, listHeight, 0xFF5D4037);
 
+        int maxVisibleQuests = Math.max(1, (listHeight - 8) / 32);
+        int maxScroll = Math.max(0, quests.size() - maxVisibleQuests);
+        boolean hasScrollBar = quests.size() > maxVisibleQuests;
+        int scrollbarWidth = 5;
+        int cardW = hasScrollBar ? (listWidth - 8 - scrollbarWidth - 3) : (listWidth - 8);
+
         // Render notices in list
-        for (int i = 0; i < quests.size(); i++) {
+        for (int vi = 0; vi < maxVisibleQuests; vi++) {
+            int i = vi + questScrollOffset;
+            if (i >= quests.size()) break;
             OpenQuestBoardPacket.BoardQuestEntry q = quests.get(i);
-            int itemY = listY + 4 + (i * 32);
-            if (itemY + 28 > listY + listHeight) break;
+            int itemY = listY + 4 + (vi * 32);
 
             boolean isSelected = i == selectedQuestIndex;
-            boolean isHovered = mouseX >= listX + 4 && mouseX <= listX + listWidth - 4 &&
+            boolean isHovered = mouseX >= listX + 4 && mouseX <= listX + 4 + cardW &&
                                 mouseY >= itemY && mouseY <= itemY + 28;
 
             int bgCol = isSelected ? 0xFF5D4037 : (isHovered ? 0xFF3E2723 : 0xFF2D1E1B);
             int borderCol = isSelected ? 0xFFFFD700 : (isHovered ? 0xFF8D6E63 : 0xFF3E2723);
 
-            graphics.fill(listX + 4, itemY, listX + listWidth - 4, itemY + 28, bgCol);
-            graphics.renderOutline(listX + 4, itemY, listWidth - 8, 28, borderCol);
+            graphics.fill(listX + 4, itemY, listX + 4 + cardW, itemY + 28, bgCol);
+            graphics.renderOutline(listX + 4, itemY, cardW, 28, borderCol);
 
             // Small Pin/Nail dot
-            graphics.fill(listX + listWidth / 2 - 2, itemY + 1, listX + listWidth / 2 + 2, itemY + 3, 0xFFB0BEC5);
+            graphics.fill(listX + 4 + cardW / 2 - 2, itemY + 1, listX + 4 + cardW / 2 + 2, itemY + 3, 0xFFB0BEC5);
 
             // Rank & title
             String rankCol = getRankColorCode(q.rankLetter());
-            graphics.drawString(this.font, rankCol + "[" + q.rankLetter() + "] §f" + trim(q.title(), 16), listX + 8, itemY + 6, 0xFFFFFFFF, true);
+            com.mushokuaddons.guild.quest.GuildQuest listGq = com.mushokuaddons.guild.quest.QuestPool.getById(q.id());
+            String listTitle = listGq != null ? Component.translatableWithFallback("quest.mushokuguild." + listGq.id() + ".title", listGq.title()).getString() : q.title();
+            graphics.drawString(this.font, rankCol + "[" + q.rankLetter() + "] §f" + trim(listTitle, cardW > 146 ? 16 : 14), listX + 8, itemY + 6, 0xFFFFFFFF, true);
             graphics.drawString(this.font, "§a" + q.rewardEmeralds() + " §7" + Component.translatable("gui.mushokuguild.board.emeralds_short").getString() + " §8| §c-" + q.penaltyEmeralds(), listX + 8, itemY + 16, 0xFFAAAAAA, true);
+        }
+
+        // Render list scrollbar
+        if (hasScrollBar) {
+            int trackX = listX + listWidth - scrollbarWidth - 3;
+            int trackY = listY + 4;
+            int trackH = listHeight - 8;
+
+            // Track background & outline
+            graphics.fill(trackX, trackY, trackX + scrollbarWidth, trackY + trackH, 0xFF1B110E);
+            graphics.renderOutline(trackX, trackY, scrollbarWidth, trackH, 0xFF4A342E);
+
+            // Thumb
+            int thumbH = Math.max(16, (trackH * maxVisibleQuests) / quests.size());
+            int thumbY = trackY + (int) ((float) questScrollOffset / maxScroll * (trackH - thumbH));
+
+            boolean isThumbHovered = mouseX >= trackX - 2 && mouseX <= trackX + scrollbarWidth + 2 &&
+                                     mouseY >= thumbY && mouseY <= thumbY + thumbH;
+            int thumbBg = (isDraggingQuestScroll || isThumbHovered) ? 0xFFFFD700 : 0xFF8D6E63;
+            int thumbBorder = (isDraggingQuestScroll || isThumbHovered) ? 0xFFFFE898 : 0xFF5D4037;
+
+            graphics.fill(trackX + 1, thumbY + 1, trackX + scrollbarWidth - 1, thumbY + thumbH - 1, thumbBg);
+            graphics.renderOutline(trackX, thumbY, scrollbarWidth, thumbH, thumbBorder);
+
+            if (questScrollOffset > 0) {
+                graphics.drawString(this.font, "▲", trackX - 1, trackY - 9, 0xFFD4AF37, false);
+            }
+            if (questScrollOffset < maxScroll) {
+                graphics.drawString(this.font, "▼", trackX - 1, trackY + trackH + 2, 0xFFD4AF37, false);
+            }
         }
 
         // Right side: Selected Quest Parchment Detail View
@@ -155,10 +199,16 @@ public class QuestBoardScreen extends Screen {
             graphics.drawString(this.font, rankCol + Component.translatable("gui.mushokuguild.board.rank_label", selected.rankLetter()).getString(), detailX + 12, textY, 0xFF2A1C0E, false);
             textY += 12;
 
-            graphics.drawString(this.font, "§l" + selected.title(), detailX + 12, textY, 0xFF1B1107, false);
+            com.mushokuaddons.guild.quest.GuildQuest selGq = com.mushokuaddons.guild.quest.QuestPool.getById(selected.id());
+            String selTitle = selGq != null ? Component.translatableWithFallback("quest.mushokuguild." + selGq.id() + ".title", selGq.title()).getString() : selected.title();
+            String selClient = selGq != null ? Component.translatableWithFallback("quest.mushokuguild." + selGq.id() + ".client", selGq.client()).getString() : selected.client();
+            String selDesc = selGq != null ? Component.translatableWithFallback("quest.mushokuguild." + selGq.id() + ".desc", selGq.description()).getString() : selected.description();
+            String selObj = selGq != null ? selGq.getFormattedObjective() : selected.objective();
+
+            graphics.drawString(this.font, "§l" + selTitle, detailX + 12, textY, 0xFF1B1107, false);
             textY += 12;
 
-            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.board.client").append("§5" + selected.client()), detailX + 12, textY, 0xFF555555, false);
+            graphics.drawString(this.font, Component.translatable("gui.mushokuguild.board.client").append("§5" + selClient), detailX + 12, textY, 0xFF555555, false);
             textY += 11;
 
             // Separator
@@ -166,18 +216,18 @@ public class QuestBoardScreen extends Screen {
             textY += 6;
 
             // Description wrapped
-            List<FormattedCharSequence> descLines = this.font.split(Component.literal("§0" + selected.description()), detailWidth - 24);
+            List<FormattedCharSequence> descLines = this.font.split(Component.literal("§0" + selDesc), detailWidth - 24);
             for (FormattedCharSequence line : descLines) {
                 graphics.drawString(this.font, line, detailX + 12, textY, 0xFF2A1C0E, false);
                 textY += 10;
             }
 
             // Objective Box
-            if (selected.objective() != null && !selected.objective().isEmpty()) {
+            if (selObj != null && !selObj.isEmpty()) {
                 textY += 4;
                 graphics.fill(detailX + 10, textY, detailX + detailWidth - 10, textY + 16, 0x14000000);
                 graphics.renderOutline(detailX + 10, textY, detailWidth - 20, 16, 0xFFBCAAA4);
-                graphics.drawString(this.font, "§8" + Component.translatable("gui.mushokuguild.board.objective").getString() + " §1§l" + selected.objective(), detailX + 14, textY + 4, 0xFF0D47A1, false);
+                graphics.drawString(this.font, "§8" + Component.translatable("gui.mushokuguild.board.objective").getString() + " §1§l" + selObj, detailX + 14, textY + 4, 0xFF0D47A1, false);
             }
 
             // Stats bottom area
@@ -282,11 +332,31 @@ public class QuestBoardScreen extends Screen {
             int listY = boardY + 36;
             int listHeight = boardHeight - 48;
 
-            for (int i = 0; i < quests.size(); i++) {
-                int itemY = listY + 4 + (i * 32);
-                if (itemY + 28 > listY + listHeight) break;
+            int maxVisibleQuests = Math.max(1, (listHeight - 8) / 32);
+            int maxScroll = Math.max(0, quests.size() - maxVisibleQuests);
+            boolean hasScrollBar = quests.size() > maxVisibleQuests;
+            int scrollbarWidth = 5;
+            int cardW = hasScrollBar ? (listWidth - 8 - scrollbarWidth - 3) : (listWidth - 8);
 
-                if (mouseX >= listX + 4 && mouseX <= listX + listWidth - 4 &&
+            // Scrollbar track / thumb click
+            if (hasScrollBar) {
+                int trackX = listX + listWidth - scrollbarWidth - 3;
+                int trackY = listY + 4;
+                int trackH = listHeight - 8;
+                if (mouseX >= trackX - 2 && mouseX <= trackX + scrollbarWidth + 2 &&
+                    mouseY >= trackY && mouseY <= trackY + trackH) {
+                    isDraggingQuestScroll = true;
+                    updateQuestScrollFromMouse(mouseY, trackY, trackH);
+                    return true;
+                }
+            }
+
+            for (int vi = 0; vi < maxVisibleQuests; vi++) {
+                int i = vi + questScrollOffset;
+                if (i >= quests.size()) break;
+                int itemY = listY + 4 + (vi * 32);
+
+                if (mouseX >= listX + 4 && mouseX <= listX + 4 + cardW &&
                     mouseY >= itemY && mouseY <= itemY + 28) {
                     selectedQuestIndex = i;
                     Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
@@ -313,6 +383,11 @@ public class QuestBoardScreen extends Screen {
                     if (selectedQuestIndex >= quests.size()) {
                         selectedQuestIndex = Math.max(0, quests.size() - 1);
                     }
+                    int maxVisible = Math.max(1, (listHeight - 8) / 32);
+                    int maxSc = Math.max(0, quests.size() - maxVisible);
+                    if (questScrollOffset > maxSc) {
+                        questScrollOffset = maxSc;
+                    }
                     return true;
                 }
 
@@ -334,12 +409,81 @@ public class QuestBoardScreen extends Screen {
     }
 
     @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (isDraggingQuestScroll) {
+            int listY = boardY + 36;
+            int listHeight = boardHeight - 48;
+            updateQuestScrollFromMouse(mouseY, listY + 4, listHeight - 8);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        isDraggingQuestScroll = false;
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    private void updateQuestScrollFromMouse(double mouseY, int trackY, int trackH) {
+        int maxVisibleQuests = Math.max(1, trackH / 32);
+        int maxScroll = Math.max(0, quests.size() - maxVisibleQuests);
+        if (maxScroll <= 0) return;
+        double relY = Math.max(0, Math.min(trackH, mouseY - trackY));
+        questScrollOffset = Math.max(0, Math.min(maxScroll, (int) Math.round((relY / trackH) * maxScroll)));
+    }
+
+    @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_E) {
             this.onClose();
             return true;
         }
+
+        int listHeight = boardHeight - 48;
+        int maxVisibleQuests = Math.max(1, (listHeight - 8) / 32);
+
+        if (keyCode == GLFW.GLFW_KEY_UP) {
+            if (selectedQuestIndex > 0) {
+                selectedQuestIndex--;
+                if (selectedQuestIndex < questScrollOffset) {
+                    questScrollOffset = selectedQuestIndex;
+                }
+                return true;
+            }
+        } else if (keyCode == GLFW.GLFW_KEY_DOWN) {
+            if (selectedQuestIndex < quests.size() - 1) {
+                selectedQuestIndex++;
+                if (selectedQuestIndex >= questScrollOffset + maxVisibleQuests) {
+                    questScrollOffset = selectedQuestIndex - maxVisibleQuests + 1;
+                }
+                return true;
+            }
+        }
+
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int listHeight = boardHeight - 48;
+        int maxVisibleQuests = Math.max(1, (listHeight - 8) / 32);
+        int maxScroll = Math.max(0, quests.size() - maxVisibleQuests);
+
+        if (maxScroll > 0) {
+            if (scrollY > 0) {
+                if (questScrollOffset > 0) {
+                    questScrollOffset--;
+                    return true;
+                }
+            } else if (scrollY < 0) {
+                if (questScrollOffset < maxScroll) {
+                    questScrollOffset++;
+                    return true;
+                }
+            }
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override

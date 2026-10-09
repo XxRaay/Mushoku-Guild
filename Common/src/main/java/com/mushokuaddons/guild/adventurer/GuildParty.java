@@ -11,11 +11,16 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 
+import com.mushokuaddons.guild.quest.ActiveGuildQuest;
+import org.jetbrains.annotations.Nullable;
+
 public class GuildParty {
     private final UUID id;
     private String name;
     private UUID leaderId;
     private final Set<UUID> members = new HashSet<>();
+    @Nullable
+    private ActiveGuildQuest activeQuest = null;
 
     public GuildParty(UUID id, String name, UUID leaderId) {
         this.id = id;
@@ -81,6 +86,19 @@ public class GuildParty {
         return highest;
     }
 
+    @Nullable
+    public ActiveGuildQuest getActiveQuest() {
+        return activeQuest;
+    }
+
+    public void setActiveQuest(@Nullable ActiveGuildQuest activeQuest) {
+        this.activeQuest = activeQuest;
+    }
+
+    public boolean hasActiveQuest() {
+        return activeQuest != null;
+    }
+
     public CompoundTag saveToTag() {
         CompoundTag tag = new CompoundTag();
         tag.putUUID("id", id);
@@ -92,6 +110,10 @@ public class GuildParty {
             list.add(StringTag.valueOf(memberId.toString()));
         }
         tag.put("members", list);
+
+        if (activeQuest != null) {
+            tag.put("active_quest", activeQuest.saveToTag());
+        }
         return tag;
     }
 
@@ -109,6 +131,10 @@ public class GuildParty {
                 } catch (IllegalArgumentException ignored) {
                 }
             }
+        }
+
+        if (tag.contains("active_quest")) {
+            party.activeQuest = ActiveGuildQuest.loadFromTag(tag.getCompound("active_quest"));
         }
         return party;
     }

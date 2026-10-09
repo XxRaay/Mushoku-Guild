@@ -46,7 +46,7 @@ public record TearNoticePacket(BlockPos boardPos, String questId) implements Cus
                     if (!player.getInventory().add(noticeStack)) {
                         player.drop(noticeStack, false);
                     }
-                    player.sendSystemMessage(Component.translatable("message.mushokuguild.notice_torn", quest.rank().getLetter(), quest.title()).withStyle(net.minecraft.ChatFormatting.YELLOW));
+                    player.sendSystemMessage(Component.translatable("message.mushokuguild.notice_torn", quest.rank().getLetter(), quest.getTitleComponent()).withStyle(net.minecraft.ChatFormatting.YELLOW));
                     player.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0f, 1.2f);
                 }
             }

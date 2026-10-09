@@ -17,6 +17,8 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.JigsawBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import com.mushokuaddons.guild.block.QuestBoardBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.minecraft.world.phys.Vec3;
@@ -26,13 +28,37 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.jetbrains.annotations.Nullable;
 
 public class GuildStructureBuilder {
     public static final ResourceLocation GUILD_HALL_ID = ResourceLocation.fromNamespaceAndPath("mushokuguild", "village/houses/guild_hall");
+    public static final ResourceLocation GUILD_HALL_SHORT_ID = ResourceLocation.fromNamespaceAndPath("mushokuguild", "guild_hall");
+
+    public static final ResourceLocation GUILD_HALL_PLAINS = ResourceLocation.fromNamespaceAndPath("mushokuguild", "village/plains/houses/guild_hall");
+    public static final ResourceLocation GUILD_HALL_TAIGA = ResourceLocation.fromNamespaceAndPath("mushokuguild", "village/taiga/houses/guild_hall");
+    public static final ResourceLocation GUILD_HALL_SAVANNA = ResourceLocation.fromNamespaceAndPath("mushokuguild", "village/savanna/houses/guild_hall");
+    public static final ResourceLocation GUILD_HALL_DESERT = ResourceLocation.fromNamespaceAndPath("mushokuguild", "village/desert/houses/guild_hall");
+    public static final ResourceLocation GUILD_HALL_SNOWY = ResourceLocation.fromNamespaceAndPath("mushokuguild", "village/snowy/houses/guild_hall");
 
     public static void ensureTemplateRegistered(StructureTemplateManager manager) {
         try {
-            StructureTemplate template = createGuildHallTemplate();
+            Optional<StructureTemplate> custom = manager.get(GUILD_HALL_ID);
+            if (custom.isEmpty()) custom = manager.get(GUILD_HALL_SHORT_ID);
+            if (custom.isEmpty()) custom = manager.get(GUILD_HALL_PLAINS);
+
+            StructureTemplate fallbackTemplate;
+            if (custom.isPresent()) {
+                fallbackTemplate = custom.get();
+                MushokuGuildCommon.LOGGER.info("Using custom guild hall structure template from resources/data!");
+            } else {
+                fallbackTemplate = createGuildHallTemplate();
+                MushokuGuildCommon.LOGGER.info("Registered dynamic procedural fallback guild_hall structure template.");
+            }
+
+            List<ResourceLocation> allIds = List.of(
+                    GUILD_HALL_ID, GUILD_HALL_SHORT_ID,
+                    GUILD_HALL_PLAINS, GUILD_HALL_TAIGA, GUILD_HALL_SAVANNA, GUILD_HALL_DESERT, GUILD_HALL_SNOWY
+            );
 
             // Inject into structureRepository cache of StructureTemplateManager
             for (Field f : StructureTemplateManager.class.getDeclaredFields()) {
@@ -40,8 +66,10 @@ public class GuildStructureBuilder {
                     f.setAccessible(true);
                     @SuppressWarnings("unchecked")
                     Map<ResourceLocation, Optional<StructureTemplate>> map = (Map<ResourceLocation, Optional<StructureTemplate>>) f.get(manager);
-                    map.put(GUILD_HALL_ID, Optional.of(template));
-                    MushokuGuildCommon.LOGGER.info("Registered dynamic guild_hall structure template successfully.");
+                    for (ResourceLocation id : allIds) {
+                        Optional<StructureTemplate> loaded = manager.get(id);
+                        map.put(id, loaded.isPresent() ? loaded : Optional.of(fallbackTemplate));
+                    }
                     break;
                 }
             }
@@ -67,7 +95,8 @@ public class GuildStructureBuilder {
         BlockState oakFence = Blocks.OAK_FENCE.defaultBlockState();
         BlockState oakSlab = Blocks.OAK_SLAB.defaultBlockState();
         BlockState lantern = Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
-        BlockState board = ModBlocks.QUEST_BOARD.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH);
+        BlockState boardLower = ModBlocks.QUEST_BOARD.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH).setValue(QuestBoardBlock.HALF, DoubleBlockHalf.LOWER);
+        BlockState boardUpper = ModBlocks.QUEST_BOARD.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH).setValue(QuestBoardBlock.HALF, DoubleBlockHalf.UPPER);
 
         // Fill 9x5x9 structure
         for (int x = 0; x < width; x++) {
@@ -99,8 +128,8 @@ public class GuildStructureBuilder {
                                 jigsawTag.putString("id", "minecraft:jigsaw");
                                 jigsawTag.putString("name", "minecraft:building_entrance");
                                 jigsawTag.putString("target", "minecraft:building_entrance");
-                                jigsawTag.putString("pool", "minecraft:empty");
-                                jigsawTag.putString("final_state", "minecraft:air");
+                                jigsawTag.putString("pool", "minecraft:village/plains/streets");
+                                jigsawTag.putString("final_state", "minecraft:structure_void");
                                 jigsawTag.putString("joint", "aligned");
                                 blocks.add(new StructureTemplate.StructureBlockInfo(new BlockPos(x, y, z), jigsawState, jigsawTag));
                             } else {
@@ -123,13 +152,15 @@ public class GuildStructureBuilder {
                             // Tables and Chairs
                             else if ((x == 2 || x == 6) && (z == 2)) {
                                 blocks.add(new StructureTemplate.StructureBlockInfo(new BlockPos(x, y, z), oakFence, null));
+                            } else if (x == 6 && z == 5) {
+                                blocks.add(new StructureTemplate.StructureBlockInfo(new BlockPos(x, y, z), boardLower, null));
                             } else {
                                 blocks.add(new StructureTemplate.StructureBlockInfo(new BlockPos(x, y, z), air, null));
                             }
                         } else if (y == 2) {
-                            // Quest Board block mounted at (6, 2, 5) facing South
+                            // Quest Board upper half mounted at (6, 2, 5) facing South
                             if (x == 6 && z == 5) {
-                                blocks.add(new StructureTemplate.StructureBlockInfo(new BlockPos(x, y, z), board, null));
+                                blocks.add(new StructureTemplate.StructureBlockInfo(new BlockPos(x, y, z), boardUpper, null));
                             } else {
                                 blocks.add(new StructureTemplate.StructureBlockInfo(new BlockPos(x, y, z), air, null));
                             }
@@ -150,7 +181,7 @@ public class GuildStructureBuilder {
         List<StructureTemplate.StructureEntityInfo> entities = new ArrayList<>();
         CompoundTag receptionistTag = new CompoundTag();
         receptionistTag.putString("id", "mushokuguild:guild_receptionist");
-        receptionistTag.putString("CustomName", "{\"text\":\"Мира (Регистратор Гильдии)\"}");
+        receptionistTag.putString("CustomName", "{\"translate\":\"entity.mushokuguild.guild_receptionist\"}");
         receptionistTag.putBoolean("PersistenceRequired", true);
 
         ListTag posList = new ListTag();
@@ -228,6 +259,78 @@ public class GuildStructureBuilder {
     }
 
     public static void placeInWorld(net.minecraft.server.level.ServerLevel level, BlockPos origin) {
+        placeInWorld(level, origin, null);
+    }
+
+    public static void placeInWorld(net.minecraft.server.level.ServerLevel level, BlockPos origin, @Nullable String biomeOverride) {
+        StructureTemplateManager manager = level.getStructureManager();
+
+        ResourceLocation preferredId = null;
+        if (biomeOverride != null) {
+            String b = biomeOverride.toLowerCase().trim();
+            if (b.contains("taiga")) {
+                preferredId = GUILD_HALL_TAIGA;
+            } else if (b.contains("savanna")) {
+                preferredId = GUILD_HALL_SAVANNA;
+            } else if (b.contains("desert") || b.contains("badlands")) {
+                preferredId = GUILD_HALL_DESERT;
+            } else if (b.contains("snow")) {
+                preferredId = GUILD_HALL_SNOWY;
+            } else if (b.contains("plains")) {
+                preferredId = GUILD_HALL_PLAINS;
+            }
+        }
+
+        if (preferredId == null) {
+            net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome = level.getBiome(origin);
+            if (biome.is(net.minecraft.tags.BiomeTags.IS_TAIGA)) {
+                preferredId = GUILD_HALL_TAIGA;
+            } else if (biome.is(net.minecraft.tags.BiomeTags.IS_SAVANNA)) {
+                preferredId = GUILD_HALL_SAVANNA;
+            } else if (biome.is(net.minecraft.tags.BiomeTags.HAS_VILLAGE_DESERT) || biome.is(net.minecraft.tags.BiomeTags.IS_BADLANDS)) {
+                preferredId = GUILD_HALL_DESERT;
+            } else if (biome.is(net.minecraft.tags.BiomeTags.HAS_VILLAGE_SNOWY)) {
+                preferredId = GUILD_HALL_SNOWY;
+            } else {
+                preferredId = GUILD_HALL_PLAINS;
+            }
+        }
+
+        Optional<StructureTemplate> custom = manager.get(preferredId);
+        if (custom.isEmpty()) {
+            custom = manager.get(GUILD_HALL_ID);
+        }
+        if (custom.isEmpty()) {
+            custom = manager.get(GUILD_HALL_SHORT_ID);
+        }
+
+        if (custom.isPresent()) {
+            StructureTemplate template = custom.get();
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings settings =
+                    new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings();
+            template.placeInWorld(level, origin, origin, settings, level.getRandom(), 2);
+
+            GuildStructureTracker.recordGuild(origin);
+
+            Vec3i size = template.getSize();
+            for (int x = 0; x < size.getX(); x++) {
+                for (int y = 0; y < size.getY(); y++) {
+                    for (int z = 0; z < size.getZ(); z++) {
+                        BlockPos p = origin.offset(x, y, z);
+                        BlockState s = level.getBlockState(p);
+                        if (s.is(Blocks.JIGSAW)) {
+                            level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+                        } else if (s.is(ModBlocks.QUEST_BOARD.get())) {
+                            if (level.getBlockEntity(p) instanceof com.mushokuaddons.guild.block.QuestBoardBlockEntity qbe) {
+                                qbe.refreshQuests();
+                            }
+                        }
+                    }
+                }
+            }
+            return;
+        }
+
         int width = 9;
         int height = 5;
         int length = 9;
@@ -241,7 +344,8 @@ public class GuildStructureBuilder {
         BlockState oakFence = Blocks.OAK_FENCE.defaultBlockState();
         BlockState oakSlab = Blocks.OAK_SLAB.defaultBlockState();
         BlockState lantern = Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true);
-        BlockState board = ModBlocks.QUEST_BOARD.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH);
+        BlockState boardLower = ModBlocks.QUEST_BOARD.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH).setValue(QuestBoardBlock.HALF, DoubleBlockHalf.LOWER);
+        BlockState boardUpper = ModBlocks.QUEST_BOARD.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH).setValue(QuestBoardBlock.HALF, DoubleBlockHalf.UPPER);
 
         for (int x = 0; x < width; x++) {
             for (int z = 0; z < length; z++) {
@@ -278,15 +382,17 @@ public class GuildStructureBuilder {
                                 level.setBlock(p, oakSlab, 3);
                             } else if ((x == 2 || x == 6) && (z == 2)) {
                                 level.setBlock(p, oakFence, 3);
+                            } else if (x == 6 && z == 5) {
+                                level.setBlock(p, boardLower, 3);
+                                if (level.getBlockEntity(p) instanceof com.mushokuaddons.guild.block.QuestBoardBlockEntity qbe) {
+                                    qbe.refreshQuests();
+                                }
                             } else {
                                 level.setBlock(p, air, 3);
                             }
                         } else if (y == 2) {
                             if (x == 6 && z == 5) {
-                                level.setBlock(p, board, 3);
-                                if (level.getBlockEntity(p) instanceof com.mushokuaddons.guild.block.QuestBoardBlockEntity qbe) {
-                                    qbe.refreshQuests();
-                                }
+                                level.setBlock(p, boardUpper, 3);
                             } else {
                                 level.setBlock(p, air, 3);
                             }

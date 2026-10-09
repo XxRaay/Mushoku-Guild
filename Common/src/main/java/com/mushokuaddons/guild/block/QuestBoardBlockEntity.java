@@ -24,13 +24,14 @@ public class QuestBoardBlockEntity extends BlockEntity {
 
     private final List<String> availableQuestIds = new ArrayList<>();
     private int refreshTimer = 0;
+    private boolean initialized = false;
 
     public QuestBoardBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.QUEST_BOARD.get(), pos, blockState);
     }
 
     public List<String> getAvailableQuestIds() {
-        if (availableQuestIds.isEmpty()) {
+        if (!initialized && availableQuestIds.isEmpty() && refreshTimer <= 0) {
             refreshQuests();
         }
         return availableQuestIds;
@@ -51,17 +52,23 @@ public class QuestBoardBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, QuestBoardBlockEntity entity) {
-        if (entity.availableQuestIds.isEmpty()) {
-            entity.refreshQuests();
+        if (!entity.initialized) {
+            if (entity.availableQuestIds.isEmpty() && entity.refreshTimer <= 0) {
+                entity.refreshQuests();
+            }
+            entity.initialized = true;
+            return;
         }
 
-        entity.refreshTimer--;
-        if (entity.refreshTimer <= 0) {
+        if (entity.refreshTimer > 0) {
+            entity.refreshTimer--;
+        } else {
             entity.refreshQuests();
         }
     }
 
     public void refreshQuests() {
+        this.initialized = true;
         availableQuestIds.clear();
         long seed = (long) worldPosition.getX() * 3129871L ^ (long) worldPosition.getY() * 116129781L ^ (long) worldPosition.getZ() ^ (level != null ? level.getGameTime() / 24000L : 0L);
         List<GuildQuest> quests = QuestPool.generateBoardQuests(seed);
@@ -83,6 +90,7 @@ public class QuestBoardBlockEntity extends BlockEntity {
         }
         tag.put("quests", list);
         tag.putInt("refresh_timer", refreshTimer);
+        tag.putBoolean("initialized", initialized);
     }
 
     @Override
@@ -96,5 +104,6 @@ public class QuestBoardBlockEntity extends BlockEntity {
             }
         }
         refreshTimer = tag.getInt("refresh_timer");
+        initialized = tag.contains("initialized") ? tag.getBoolean("initialized") : true;
     }
 }

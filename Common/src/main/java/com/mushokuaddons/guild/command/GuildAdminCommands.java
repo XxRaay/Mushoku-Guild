@@ -10,26 +10,36 @@ import dev.architectury.event.events.common.CommandRegistrationEvent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 
 public class GuildAdminCommands {
+    private static final List<String> BIOME_SUGGESTIONS = List.of("plains", "taiga", "savanna", "desert", "snowy", "auto");
+
     public static void register() {
         CommandRegistrationEvent.EVENT.register((dispatcher, registryAccess, environment) -> {
             dispatcher.register(Commands.literal("guild")
                     .requires(source -> source.hasPermission(2))
-                    // /guild spawn_hall [pos]
+                    // /guild spawn_hall [biome] [pos]
                     .then(Commands.literal("spawn_hall")
-                            .executes(ctx -> spawnHall(ctx, false))
+                            .executes(ctx -> spawnHall(ctx, null, false))
+                            .then(Commands.argument("biome", StringArgumentType.word())
+                                    .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(BIOME_SUGGESTIONS, builder))
+                                    .executes(ctx -> spawnHall(ctx, StringArgumentType.getString(ctx, "biome"), false))
+                                    .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                            .executes(ctx -> spawnHall(ctx, StringArgumentType.getString(ctx, "biome"), true))))
                             .then(Commands.argument("pos", BlockPosArgument.blockPos())
-                                    .executes(ctx -> spawnHall(ctx, true))))
+                                    .executes(ctx -> spawnHall(ctx, null, true))))
                     // /guild rank set <targets> <rank>
                     .then(Commands.literal("rank")
                             .then(Commands.literal("set")
@@ -55,16 +65,21 @@ public class GuildAdminCommands {
                                             .executes(GuildAdminCommands::resetQuest))))
             );
 
-            // Direct shortcut command: /spawn_guild_hall [pos]
+            // Direct shortcut command: /spawn_guild_hall [biome] [pos]
             dispatcher.register(Commands.literal("spawn_guild_hall")
                     .requires(source -> source.hasPermission(2))
-                    .executes(ctx -> spawnHall(ctx, false))
+                    .executes(ctx -> spawnHall(ctx, null, false))
+                    .then(Commands.argument("biome", StringArgumentType.word())
+                            .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(BIOME_SUGGESTIONS, builder))
+                            .executes(ctx -> spawnHall(ctx, StringArgumentType.getString(ctx, "biome"), false))
+                            .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                    .executes(ctx -> spawnHall(ctx, StringArgumentType.getString(ctx, "biome"), true))))
                     .then(Commands.argument("pos", BlockPosArgument.blockPos())
-                            .executes(ctx -> spawnHall(ctx, true))));
+                            .executes(ctx -> spawnHall(ctx, null, true))));
         });
     }
 
-    private static int spawnHall(CommandContext<CommandSourceStack> ctx, boolean hasPos) {
+    private static int spawnHall(CommandContext<CommandSourceStack> ctx, @Nullable String biome, boolean hasPos) {
         CommandSourceStack source = ctx.getSource();
         ServerLevel level = source.getLevel();
         BlockPos pos;
@@ -79,7 +94,8 @@ public class GuildAdminCommands {
         }
         final BlockPos origin = pos;
 
-        GuildStructureBuilder.placeInWorld(level, origin);
+        String biomeToUse = (biome != null && !biome.equalsIgnoreCase("auto")) ? biome : null;
+        GuildStructureBuilder.placeInWorld(level, origin, biomeToUse);
         source.sendSuccess(() -> Component.translatable("command.mushokuguild.spawn_hall_success",
                 "[" + origin.getX() + ", " + origin.getY() + ", " + origin.getZ() + "]").withStyle(ChatFormatting.GREEN), true);
         return 1;
@@ -91,15 +107,16 @@ public class GuildAdminCommands {
         AdventurerRank rank = AdventurerRank.fromString(rankStr, null);
 
         if (rank == null) {
-            ctx.getSource().sendFailure(Component.literal("§cНеизвестный ранг: " + rankStr + ". Доступны: F, E, D, C, B, A, S, SS"));
+            ctx.getSource().sendFailure(Component.translatable("command.mushokuguild.rank_unknown", rankStr));
             return 0;
         }
 
         for (ServerPlayer player : players) {
             PlayerGuildData data = PlayerGuildData.get(player);
+            AdventurerRank oldRank = data.getRank();
             data.setRank(rank);
             data.save(player);
-            player.sendSystemMessage(Component.translatable("message.mushokuguild.rank_promoted_desc", rank.getFormattedComponent()).withStyle(ChatFormatting.GOLD));
+            player.sendSystemMessage(Component.translatable("message.mushokuguild.rank_promoted_desc", oldRank.getFormattedComponent(), rank.getFormattedComponent()).withStyle(ChatFormatting.GOLD));
             ctx.getSource().sendSuccess(() -> Component.translatable("command.mushokuguild.rank_set", player.getName().getString(), rank.getFormattedComponent()).withStyle(ChatFormatting.GREEN), true);
         }
         return players.size();
@@ -108,15 +125,15 @@ public class GuildAdminCommands {
     private static int getRank(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
         ServerPlayer player = target != null ? target : ctx.getSource().getPlayer();
         if (player == null) {
-            ctx.getSource().sendFailure(Component.literal("§cУкажите целевого игрока!"));
+            ctx.getSource().sendFailure(Component.translatable("command.mushokuguild.player_not_found"));
             return 0;
         }
 
         PlayerGuildData data = PlayerGuildData.get(player);
-        ctx.getSource().sendSuccess(() -> Component.literal("§6=== Авантюрист: §e" + player.getName().getString() + " §6==="), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("§7Ранг: ").append(data.getRank().getFormattedComponent()), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("§7Выполнено контрактов: §a" + data.getCompletedQuests() + " §7| Провалено: §c" + data.getFailedQuests()), false);
-        ctx.getSource().sendSuccess(() -> Component.literal("§7Задолженность перед гильдией: §c" + data.getPenaltyDebt() + " из."), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.mushokuguild.info_header", player.getName().getString()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.mushokuguild.info_rank", data.getRank().getFormattedComponent()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.mushokuguild.info_contracts", data.getCompletedQuests(), data.getFailedQuests()), false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("command.mushokuguild.info_debt", data.getPenaltyDebt()), false);
         return 1;
     }
 

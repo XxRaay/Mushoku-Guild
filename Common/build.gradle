@@ -13,6 +13,9 @@ dependencies {
     // Mushoku Dialogue library
     modImplementation files("../../MushokuDialogue/Common/build/libs/mushokudialogue-1.0.0.jar")
 
+    // Mushoku Currency library
+    modImplementation files("../../MushokuCurrency/Common/build/libs/mushokucurrency-1.0.0.jar")
+
     // GeckoLib (required by MushokuCraft)
     modImplementation "software.bernie.geckolib:geckolib-common-${rootProject.minecraft_version}:${rootProject.geckolib_version}"
 

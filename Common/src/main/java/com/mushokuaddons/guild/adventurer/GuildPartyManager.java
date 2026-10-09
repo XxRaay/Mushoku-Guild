@@ -1,11 +1,17 @@
 package com.mushokuaddons.guild.adventurer;
 
+import com.mushokuaddons.guild.quest.ActiveGuildQuest;
+import com.mushokuaddons.guild.quest.GuildQuest;
+import com.mushokuaddons.guild.quest.QuestObjectiveType;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.Nullable;
 
@@ -144,10 +150,221 @@ public class GuildPartyManager extends SavedData {
             // Assign next member as leader
             UUID nextLeader = party.getMembers().iterator().next();
             party.setLeaderId(nextLeader);
+            if (party.getActiveQuest() != null) {
+                party.getActiveQuest().setLeaderId(nextLeader);
+            }
         }
 
         setDirty();
-        player.sendSystemMessage(Component.translatable("message.mushokuguild.party_left").withStyle(net.minecraft.ChatFormatting.GRAY));
+        PlayerGuildData.get(player).syncQuestToClient(player);
+        player.sendSystemMessage(Component.translatable("message.mushokuguild.party_left").withStyle(ChatFormatting.GRAY));
+    }
+
+    public boolean startPartyQuest(ServerPlayer leader, GuildQuest quest) {
+        GuildParty party = getPartyByPlayer(leader.getUUID());
+        if (party == null || !party.isLeader(leader.getUUID())) {
+            leader.sendSystemMessage(Component.translatable("message.mushokuguild.party_leader_only").withStyle(ChatFormatting.RED));
+            return false;
+        }
+
+        if (party.hasActiveQuest()) {
+            leader.sendSystemMessage(Component.translatable("tooltip.mushokuguild.party_quest_already_active").withStyle(ChatFormatting.RED));
+            return false;
+        }
+
+        // Cancel any active individual quests of all party members
+        for (UUID memberUuid : party.getMembers()) {
+            ServerPlayer member = leader.server.getPlayerList().getPlayer(memberUuid);
+            PlayerGuildData memberData = member != null ? PlayerGuildData.get(member) : GuildSavedData.get(leader.serverLevel()).getOrCreate(memberUuid);
+            if (memberData.getIndividualQuest() != null) {
+                memberData.clearIndividualQuest();
+                if (member != null) {
+                    memberData.save(member);
+                    member.sendSystemMessage(Component.translatable("message.mushokuguild.individual_quest_cancelled_for_party").withStyle(ChatFormatting.YELLOW));
+                } else {
+                    GuildSavedData.get(leader.serverLevel()).setDirty();
+                }
+            }
+        }
+
+        ActiveGuildQuest partyQuest = new ActiveGuildQuest(quest, true, party.getId(), leader.getUUID());
+        party.setActiveQuest(partyQuest);
+        setDirty();
+
+        if (quest.type() == QuestObjectiveType.GATHER_ITEM) {
+            updatePartyGatherQuestProgress(party, leader.serverLevel());
+        }
+
+        for (UUID memberUuid : party.getMembers()) {
+            ServerPlayer member = leader.server.getPlayerList().getPlayer(memberUuid);
+            if (member != null) {
+                PlayerGuildData.get(member).syncQuestToClient(member);
+                member.sendSystemMessage(Component.translatable("message.mushokuguild.party_quest_started", quest.getTitleComponent()).withStyle(ChatFormatting.GOLD));
+                member.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0f, 1.0f);
+            }
+        }
+
+        return true;
+    }
+
+    public boolean completePartyQuest(ServerPlayer leader) {
+        GuildParty party = getPartyByPlayer(leader.getUUID());
+        if (party == null || !party.isLeader(leader.getUUID()) || !party.hasActiveQuest()) {
+            leader.sendSystemMessage(Component.translatable("message.mushokuguild.party_leader_only").withStyle(ChatFormatting.RED));
+            return false;
+        }
+
+        ActiveGuildQuest aq = party.getActiveQuest();
+        GuildQuest q = aq.getQuest();
+
+        if (q.type() == QuestObjectiveType.GATHER_ITEM) {
+            int leaderCount = PlayerGuildData.countInventoryItems(leader, q.targetId());
+            if (leaderCount < q.targetCount()) {
+                leader.sendSystemMessage(Component.translatable("message.mushokuguild.party_gather_leader_needs_items", q.targetCount(), leaderCount).withStyle(ChatFormatting.RED));
+                leader.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 1.0f, 0.9f);
+                return false;
+            }
+            PlayerGuildData.removeInventoryItems(leader, q.targetId(), q.targetCount());
+        } else if (!aq.isCompleted()) {
+            leader.sendSystemMessage(Component.translatable("message.mushokuguild.not_completed_yet").withStyle(ChatFormatting.RED));
+            return false;
+        }
+
+        // Leader receives reward (with debt deduction if any)
+        PlayerGuildData leaderData = PlayerGuildData.get(leader);
+        int reward = q.rewardEmeralds();
+        int payout = reward;
+        int deductedForDebt = 0;
+
+        if (leaderData.getPenaltyDebt() > 0 && reward > 0) {
+            int maxGarnish = Math.max(1, (int) Math.round(reward * 0.70));
+            deductedForDebt = Math.min(leaderData.getPenaltyDebt(), maxGarnish);
+            leaderData.reduceDebt(deductedForDebt);
+            payout = reward - deductedForDebt;
+        }
+
+        if (payout > 0) {
+            com.mushokuaddons.guild.integration.GuildCurrencyBridge.payQuestReward(leader, leader.blockPosition(), payout);
+        }
+
+        if (deductedForDebt > 0) {
+            if (leaderData.getPenaltyDebt() == 0) {
+                leader.sendSystemMessage(Component.translatable("message.mushokuguild.contract_claimed_debt_cleared", reward, deductedForDebt, payout).withStyle(ChatFormatting.GREEN));
+            } else {
+                leader.sendSystemMessage(Component.translatable("message.mushokuguild.contract_claimed_debt_garnished", reward, deductedForDebt, payout, leaderData.getPenaltyDebt()).withStyle(ChatFormatting.YELLOW));
+            }
+        } else {
+            leader.sendSystemMessage(Component.translatable("message.mushokuguild.contract_claimed", reward).withStyle(ChatFormatting.GREEN));
+        }
+        leader.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
+
+        party.setActiveQuest(null);
+        setDirty();
+
+        // Every party member receives completion progress and promotion check, and HUD is cleared
+        for (UUID memberUuid : party.getMembers()) {
+            ServerPlayer member = leader.server.getPlayerList().getPlayer(memberUuid);
+            PlayerGuildData memberData = member != null ? PlayerGuildData.get(member) : GuildSavedData.get(leader.serverLevel()).getOrCreate(memberUuid);
+            memberData.incrementCompletedQuests(q.rank());
+            if (member != null) {
+                memberData.checkRankPromotion(member);
+                memberData.save(member);
+                memberData.syncQuestToClient(member);
+                if (!member.getUUID().equals(leader.getUUID())) {
+                    member.sendSystemMessage(Component.translatable("message.mushokuguild.party_quest_completed_broadcast", leader.getGameProfile().getName(), q.getTitleComponent()).withStyle(ChatFormatting.GREEN));
+                    member.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
+                }
+            } else {
+                memberData.checkRankPromotion(null);
+                GuildSavedData.get(leader.serverLevel()).setDirty();
+            }
+        }
+
+        return true;
+    }
+
+    public void abandonPartyQuest(ServerPlayer leader) {
+        GuildParty party = getPartyByPlayer(leader.getUUID());
+        if (party == null || !party.isLeader(leader.getUUID()) || !party.hasActiveQuest()) return;
+
+        GuildQuest q = party.getActiveQuest().getQuest();
+        PlayerGuildData leaderData = PlayerGuildData.get(leader);
+        leaderData.applyPenalty(leader, q.penaltyEmeralds(), Component.translatable("message.mushokuguild.reason_abandon").getString());
+        leaderData.incrementFailedQuests();
+        leaderData.save(leader);
+
+        party.setActiveQuest(null);
+        setDirty();
+
+        for (UUID memberUuid : party.getMembers()) {
+            ServerPlayer member = leader.server.getPlayerList().getPlayer(memberUuid);
+            if (member != null) {
+                PlayerGuildData.get(member).syncQuestToClient(member);
+                member.sendSystemMessage(Component.translatable("message.mushokuguild.party_quest_abandoned", q.getTitleComponent()).withStyle(ChatFormatting.RED));
+            }
+        }
+    }
+
+    public void failPartyQuest(GuildParty party, ServerLevel level) {
+        if (!party.hasActiveQuest()) return;
+        GuildQuest q = party.getActiveQuest().getQuest();
+
+        UUID leaderUuid = party.getLeaderId();
+        ServerPlayer leader = level.getServer().getPlayerList().getPlayer(leaderUuid);
+        if (leader != null) {
+            PlayerGuildData leaderData = PlayerGuildData.get(leader);
+            leaderData.applyPenalty(leader, q.penaltyEmeralds(), Component.translatable("message.mushokuguild.reason_fail").getString());
+            leaderData.incrementFailedQuests();
+            leaderData.save(leader);
+        } else {
+            PlayerGuildData leaderData = GuildSavedData.get(level).getOrCreate(leaderUuid);
+            leaderData.incrementFailedQuests();
+            leaderData.addDebt(q.penaltyEmeralds());
+            GuildSavedData.get(level).setDirty();
+        }
+
+        party.setActiveQuest(null);
+        setDirty();
+
+        for (UUID memberUuid : party.getMembers()) {
+            ServerPlayer member = level.getServer().getPlayerList().getPlayer(memberUuid);
+            if (member != null) {
+                PlayerGuildData.get(member).syncQuestToClient(member);
+                member.sendSystemMessage(Component.translatable("message.mushokuguild.party_quest_failed", q.getTitleComponent()).withStyle(ChatFormatting.RED));
+                member.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 1.0f, 0.9f);
+            }
+        }
+    }
+
+    public void updatePartyGatherQuestProgress(GuildParty party, ServerLevel level) {
+        ActiveGuildQuest aq = party.getActiveQuest();
+        if (aq == null || aq.getQuest().type() != QuestObjectiveType.GATHER_ITEM) return;
+
+        GuildQuest q = aq.getQuest();
+        int total = 0;
+        for (UUID memberUuid : party.getMembers()) {
+            ServerPlayer member = level.getServer().getPlayerList().getPlayer(memberUuid);
+            if (member != null) {
+                total += PlayerGuildData.countInventoryItems(member, q.targetId());
+            }
+        }
+
+        int newProgress = Math.min(q.targetCount(), total);
+        boolean wasCompleted = aq.isCompleted();
+        if (aq.getCurrentProgress() != newProgress) {
+            aq.setProgress(newProgress);
+            setDirty();
+            for (UUID memberUuid : party.getMembers()) {
+                ServerPlayer member = level.getServer().getPlayerList().getPlayer(memberUuid);
+                if (member != null) {
+                    PlayerGuildData.get(member).syncQuestToClient(member);
+                    if (!wasCompleted && aq.isCompleted()) {
+                        member.sendSystemMessage(Component.translatable("message.mushokuguild.contract_completed", q.getTitleComponent()).withStyle(ChatFormatting.GREEN));
+                        member.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0f, 1.2f);
+                    }
+                }
+            }
+        }
     }
 
     public AdventurerRank getEffectiveRank(ServerPlayer player) {

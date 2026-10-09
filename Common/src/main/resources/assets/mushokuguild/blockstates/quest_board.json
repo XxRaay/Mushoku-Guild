@@ -1,8 +1,12 @@
 {
   "variants": {
-    "facing=north": { "model": "mushokuguild:block/quest_board" },
-    "facing=south": { "model": "mushokuguild:block/quest_board", "y": 180 },
-    "facing=west": { "model": "mushokuguild:block/quest_board", "y": 270 },
-    "facing=east": { "model": "mushokuguild:block/quest_board", "y": 90 }
+    "facing=north,half=lower": { "model": "mushokuguild:block/quest_board_bottom" },
+    "facing=south,half=lower": { "model": "mushokuguild:block/quest_board_bottom", "y": 180 },
+    "facing=west,half=lower": { "model": "mushokuguild:block/quest_board_bottom", "y": 270 },
+    "facing=east,half=lower": { "model": "mushokuguild:block/quest_board_bottom", "y": 90 },
+    "facing=north,half=upper": { "model": "mushokuguild:block/quest_board_top" },
+    "facing=south,half=upper": { "model": "mushokuguild:block/quest_board_top", "y": 180 },
+    "facing=west,half=upper": { "model": "mushokuguild:block/quest_board_top", "y": 270 },
+    "facing=east,half=upper": { "model": "mushokuguild:block/quest_board_top", "y": 90 }
   }
 }

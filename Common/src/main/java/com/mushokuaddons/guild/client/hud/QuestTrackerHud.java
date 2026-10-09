@@ -14,6 +14,7 @@ public class QuestTrackerHud {
     public static int timeRemainingTicks = 0;
     public static int penaltyEmeralds = 0;
     public static boolean isCompleted = false;
+    public static boolean isPartyQuest = false;
 
     public static void clientTick() {
         if (!questId.isEmpty() && timeRemainingTicks > 0 && !isCompleted) {
@@ -41,12 +42,19 @@ public class QuestTrackerHud {
         // Panel outlines
         graphics.renderOutline(x, y, width, height, 0x558D6E63);
 
-        // Header: [Rank] Title
+        // Header: [Party/Solo] [Rank] Title
+        String badge = isPartyQuest ?
+                net.minecraft.network.chat.Component.translatable("hud.mushokuguild.quest.badge_party").getString() :
+                net.minecraft.network.chat.Component.translatable("hud.mushokuguild.quest.badge_solo").getString();
         String rankStr = "[" + rankLetter + "] ";
-        graphics.drawString(font, rankStr + title, x + 8, y + 6, 0xFFFFFFFF, true);
+        com.mushokuaddons.guild.quest.GuildQuest gq = com.mushokuaddons.guild.quest.QuestPool.getById(questId);
+        String titleDisplay = gq != null ?
+                net.minecraft.network.chat.Component.translatableWithFallback("quest.mushokuguild." + gq.id() + ".title", gq.title()).getString() :
+                title;
+        graphics.drawString(font, badge + rankStr + titleDisplay, x + 8, y + 6, 0xFFFFFFFF, true);
 
-        // Objective line
-        String objDisplay = objective.isEmpty() ? "" : objective;
+        // Objective line (formatted using client's language)
+        String objDisplay = gq != null ? gq.getFormattedObjective() : (objective.isEmpty() ? "" : objective);
         graphics.drawString(font, "§7" + net.minecraft.network.chat.Component.translatable("hud.mushokuguild.quest.target_label").getString() + " §e" + objDisplay, x + 8, y + 18, 0xFFFFFFFF, true);
 
         // Objective Progress Bar

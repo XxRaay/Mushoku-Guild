@@ -28,6 +28,7 @@ dependencies {
 
     modApi "dev.architectury:architectury-fabric:${rootProject.architectury_version}"
     modImplementation files("../../MushokuDialogue/Fabric_1.21.1/build/libs/mushokudialogue-1.0.0.jar")
+    modImplementation files("../../MushokuCurrency/Fabric_1.21.1/build/libs/mushokucurrency-1.0.0.jar")
 
     // GeckoLib
     modImplementation "software.bernie.geckolib:geckolib-fabric-${rootProject.minecraft_version}:${rootProject.geckolib_version}"

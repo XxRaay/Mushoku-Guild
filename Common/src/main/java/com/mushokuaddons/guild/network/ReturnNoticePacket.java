@@ -62,7 +62,7 @@ public record ReturnNoticePacket(BlockPos boardPos, String questId) implements C
                 boardBe.addQuest(resolvedQuestId);
 
                 GuildQuest quest = QuestPool.getById(resolvedQuestId);
-                String title = quest != null ? quest.title() : resolvedQuestId;
+                Component title = quest != null ? quest.getTitleComponent() : Component.literal(resolvedQuestId);
                 player.sendSystemMessage(Component.translatable("message.mushokuguild.notice_returned", title).withStyle(net.minecraft.ChatFormatting.YELLOW));
                 player.playNotifySound(SoundEvents.BOOK_PUT, SoundSource.PLAYERS, 1.0f, 1.0f);
 

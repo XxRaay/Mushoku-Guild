@@ -36,8 +36,6 @@ public class PlayerGuildData {
     private final Map<AdventurerRank, Integer> completedByRank = new EnumMap<>(AdventurerRank.class);
     private int penaltyDebt = 0;
     private String manaSignature = "";
-    @Nullable
-    private ActiveGuildQuest activeQuest = null;
 
     public PlayerGuildData(UUID playerId) {
         this.playerId = playerId;
@@ -96,8 +94,42 @@ public class PlayerGuildData {
     }
 
     @Nullable
+    private ActiveGuildQuest individualQuest = null;
+
+    @Nullable
+    public ActiveGuildQuest getIndividualQuest() {
+        return individualQuest;
+    }
+
+    public void setIndividualQuest(@Nullable ActiveGuildQuest quest) {
+        this.individualQuest = quest;
+    }
+
+    public void clearIndividualQuest() {
+        this.individualQuest = null;
+    }
+
+    @Nullable
+    public ActiveGuildQuest getActiveQuest(ServerPlayer player) {
+        GuildParty party = GuildPartyManager.get(player.serverLevel()).getPartyByPlayer(player.getUUID());
+        if (party != null && party.hasActiveQuest()) {
+            return party.getActiveQuest();
+        }
+        return individualQuest;
+    }
+
+    @Nullable
     public ActiveGuildQuest getActiveQuest() {
-        return activeQuest;
+        return individualQuest;
+    }
+
+    public void incrementCompletedQuests(AdventurerRank questRank) {
+        this.completedQuests++;
+        this.completedByRank.put(questRank, this.completedByRank.getOrDefault(questRank, 0) + 1);
+    }
+
+    public void incrementFailedQuests() {
+        this.failedQuests++;
     }
 
     public void clearDebt() {
@@ -108,8 +140,21 @@ public class PlayerGuildData {
         this.penaltyDebt = Math.max(0, this.penaltyDebt - amount);
     }
 
+    public void addDebt(int amount) {
+        this.penaltyDebt += amount;
+    }
+
     public void resetActiveQuest(ServerPlayer player) {
-        this.activeQuest = null;
+        GuildParty party = GuildPartyManager.get(player.serverLevel()).getPartyByPlayer(player.getUUID());
+        if (party != null && party.hasActiveQuest()) {
+            party.setActiveQuest(null);
+            GuildPartyManager.get(player.serverLevel()).setDirty();
+            for (UUID mUuid : party.getMembers()) {
+                ServerPlayer m = player.server.getPlayerList().getPlayer(mUuid);
+                if (m != null) syncQuestToClient(m);
+            }
+        }
+        this.individualQuest = null;
         save(player);
         syncQuestToClient(player);
     }
@@ -124,22 +169,32 @@ public class PlayerGuildData {
         player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.2f);
     }
 
-    public boolean startQuest(ServerPlayer player, GuildQuest quest) {
-        if (this.activeQuest != null && !this.activeQuest.isCompleted()) {
+    public boolean startIndividualQuest(ServerPlayer player, GuildQuest quest) {
+        GuildParty party = GuildPartyManager.get(player.serverLevel()).getPartyByPlayer(player.getUUID());
+        if (party != null && party.hasActiveQuest()) {
+            player.sendSystemMessage(Component.translatable("tooltip.mushokuguild.party_quest_already_active").withStyle(ChatFormatting.RED));
+            return false;
+        }
+
+        if (this.individualQuest != null && !this.individualQuest.isCompleted()) {
             player.sendSystemMessage(Component.translatable("tooltip.mushokuguild.active_contract_exists").withStyle(ChatFormatting.RED));
             return false;
         }
 
-        this.activeQuest = new ActiveGuildQuest(quest);
+        this.individualQuest = new ActiveGuildQuest(quest, false, null, null);
         if (quest.type() == QuestObjectiveType.GATHER_ITEM) {
             updateGatherQuestProgress(player);
         }
         save(player);
         syncQuestToClient(player);
 
-        player.sendSystemMessage(Component.translatable("message.mushokuguild.contract_started", quest.title()).withStyle(ChatFormatting.GREEN));
+        player.sendSystemMessage(Component.translatable("message.mushokuguild.contract_started", quest.getTitleComponent()).withStyle(ChatFormatting.GREEN));
         player.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0f, 1.0f);
         return true;
+    }
+
+    public boolean startQuest(ServerPlayer player, GuildQuest quest) {
+        return startIndividualQuest(player, quest);
     }
 
     public static boolean matchesItemTarget(String targetId, ItemStack stack) {
@@ -208,128 +263,179 @@ public class PlayerGuildData {
     }
 
     public void updateGatherQuestProgress(ServerPlayer player) {
-        if (activeQuest == null || activeQuest.getQuest().type() != QuestObjectiveType.GATHER_ITEM) return;
+        ActiveGuildQuest aq = getActiveQuest(player);
+        if (aq == null || aq.getQuest().type() != QuestObjectiveType.GATHER_ITEM) return;
 
-        GuildQuest q = activeQuest.getQuest();
-        int count = getEffectiveGatherCount(player, q.targetId());
+        GuildQuest q = aq.getQuest();
+        int count;
+        if (aq.isPartyQuest()) {
+            count = getEffectiveGatherCount(player, q.targetId());
+        } else {
+            count = countInventoryItems(player, q.targetId());
+        }
         int newProgress = Math.min(q.targetCount(), count);
 
-        boolean wasCompleted = activeQuest.isCompleted();
-        if (activeQuest.getCurrentProgress() != newProgress) {
-            activeQuest.setProgress(newProgress);
-            save(player);
-            syncQuestToClient(player);
-
-            if (!wasCompleted && activeQuest.isCompleted()) {
-                player.sendSystemMessage(Component.translatable("message.mushokuguild.contract_completed", q.title()).withStyle(ChatFormatting.GREEN));
-                player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0f, 1.2f);
+        boolean wasCompleted = aq.isCompleted();
+        if (aq.getCurrentProgress() != newProgress) {
+            aq.setProgress(newProgress);
+            if (aq.isPartyQuest()) {
+                GuildParty party = GuildPartyManager.get(player.serverLevel()).getPartyByPlayer(player.getUUID());
+                if (party != null) {
+                    GuildPartyManager.get(player.serverLevel()).setDirty();
+                    for (UUID mUuid : party.getMembers()) {
+                        ServerPlayer m = player.server.getPlayerList().getPlayer(mUuid);
+                        if (m != null) {
+                            PlayerGuildData.get(m).syncQuestToClient(m);
+                            if (!wasCompleted && aq.isCompleted()) {
+                                m.sendSystemMessage(Component.translatable("message.mushokuguild.contract_completed", q.getTitleComponent()).withStyle(ChatFormatting.GREEN));
+                                m.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0f, 1.2f);
+                            }
+                        }
+                    }
+                }
+            } else {
+                save(player);
+                syncQuestToClient(player);
+                if (!wasCompleted && aq.isCompleted()) {
+                    player.sendSystemMessage(Component.translatable("message.mushokuguild.contract_completed", q.getTitleComponent()).withStyle(ChatFormatting.GREEN));
+                    player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0f, 1.2f);
+                }
             }
         }
     }
 
     public void progressQuest(ServerPlayer player, QuestObjectiveType type, String targetId, int amount) {
-        if (activeQuest == null || activeQuest.isCompleted()) return;
+        ActiveGuildQuest aq = getActiveQuest(player);
+        if (aq == null || aq.isCompleted()) return;
 
-        GuildQuest q = activeQuest.getQuest();
+        GuildQuest q = aq.getQuest();
         if (q.type() == type && matchesTarget(q.targetId(), targetId)) {
-            activeQuest.incrementProgress(amount);
-            save(player);
-            syncQuestToClient(player);
-
-            if (activeQuest.isCompleted()) {
-                player.sendSystemMessage(Component.translatable("message.mushokuguild.contract_completed", q.title()).withStyle(ChatFormatting.GREEN));
-                player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0f, 1.2f);
+            aq.incrementProgress(amount);
+            if (aq.isPartyQuest()) {
+                GuildParty party = GuildPartyManager.get(player.serverLevel()).getPartyByPlayer(player.getUUID());
+                if (party != null) {
+                    GuildPartyManager.get(player.serverLevel()).setDirty();
+                    for (UUID mUuid : party.getMembers()) {
+                        ServerPlayer m = player.server.getPlayerList().getPlayer(mUuid);
+                        if (m != null) {
+                            PlayerGuildData.get(m).syncQuestToClient(m);
+                            if (aq.isCompleted()) {
+                                m.sendSystemMessage(Component.translatable("message.mushokuguild.contract_completed", q.getTitleComponent()).withStyle(ChatFormatting.GREEN));
+                                m.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0f, 1.2f);
+                            }
+                        }
+                    }
+                }
+            } else {
+                save(player);
+                syncQuestToClient(player);
+                if (aq.isCompleted()) {
+                    player.sendSystemMessage(Component.translatable("message.mushokuguild.contract_completed", q.getTitleComponent()).withStyle(ChatFormatting.GREEN));
+                    player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0f, 1.2f);
+                }
             }
         }
     }
 
-    private boolean matchesTarget(String expected, String actual) {
+    public static boolean matchesTarget(String expected, String actual) {
         if (expected.equalsIgnoreCase(actual)) return true;
-        // Strip namespace if needed
         String expShort = expected.contains(":") ? expected.split(":")[1] : expected;
         String actShort = actual.contains(":") ? actual.split(":")[1] : actual;
         return expShort.equalsIgnoreCase(actShort);
     }
 
-    public boolean completeAndClaim(ServerPlayer player) {
-        if (activeQuest == null) {
+    public boolean completeAndClaimIndividual(ServerPlayer player) {
+        if (individualQuest == null) {
             player.sendSystemMessage(Component.translatable("message.mushokuguild.not_completed_yet").withStyle(ChatFormatting.RED));
             return false;
         }
 
-        GuildQuest q = activeQuest.getQuest();
+        GuildQuest q = individualQuest.getQuest();
         if (q.type() == QuestObjectiveType.GATHER_ITEM) {
-            int available = getEffectiveGatherCount(player, q.targetId());
+            int available = countInventoryItems(player, q.targetId());
             if (available < q.targetCount()) {
                 player.sendSystemMessage(Component.translatable("message.mushokuguild.gather_not_enough", q.targetCount(), available).withStyle(ChatFormatting.RED));
                 player.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 1.0f, 0.9f);
                 return false;
             }
-
-            // Deduct gathered items from player and nearby party members
-            int needed = q.targetCount();
-            int taken = removeInventoryItems(player, q.targetId(), needed);
-            needed -= taken;
-
-            if (needed > 0) {
-                GuildParty party = GuildPartyManager.get(player.serverLevel()).getPartyByPlayer(player.getUUID());
-                if (party != null) {
-                    for (UUID memberUuid : party.getMembers()) {
-                        if (needed <= 0) break;
-                        if (!memberUuid.equals(player.getUUID())) {
-                            ServerPlayer member = player.server.getPlayerList().getPlayer(memberUuid);
-                            if (member != null && member.distanceToSqr(player) <= 256.0) {
-                                needed -= removeInventoryItems(member, q.targetId(), needed);
-                            }
-                        }
-                    }
-                }
-            }
-        } else if (!activeQuest.isCompleted()) {
+            removeInventoryItems(player, q.targetId(), q.targetCount());
+        } else if (!individualQuest.isCompleted()) {
             player.sendSystemMessage(Component.translatable("message.mushokuguild.not_completed_yet").withStyle(ChatFormatting.RED));
             return false;
         }
 
-        // Give rewards
+        // Give rewards (garnish 70% towards penalty debt if present)
         int reward = q.rewardEmeralds();
-        giveEmeralds(player, reward);
+        int payout = reward;
+        int deductedForDebt = 0;
+
+        if (penaltyDebt > 0 && reward > 0) {
+            int maxGarnish = Math.max(1, (int) Math.round(reward * 0.70));
+            deductedForDebt = Math.min(penaltyDebt, maxGarnish);
+            reduceDebt(deductedForDebt);
+            payout = reward - deductedForDebt;
+        }
+
+        if (payout > 0) {
+            com.mushokuaddons.guild.integration.GuildCurrencyBridge.payQuestReward(player, player.blockPosition(), payout);
+        }
 
         completedQuests++;
         completedByRank.put(q.rank(), completedByRank.getOrDefault(q.rank(), 0) + 1);
 
-        player.sendSystemMessage(Component.translatable("message.mushokuguild.contract_claimed", reward).withStyle(ChatFormatting.GREEN));
+        if (deductedForDebt > 0) {
+            if (penaltyDebt == 0) {
+                player.sendSystemMessage(Component.translatable("message.mushokuguild.contract_claimed_debt_cleared", reward, deductedForDebt, payout).withStyle(ChatFormatting.GREEN));
+            } else {
+                player.sendSystemMessage(Component.translatable("message.mushokuguild.contract_claimed_debt_garnished", reward, deductedForDebt, payout, penaltyDebt).withStyle(ChatFormatting.YELLOW));
+            }
+        } else {
+            player.sendSystemMessage(Component.translatable("message.mushokuguild.contract_claimed", reward).withStyle(ChatFormatting.GREEN));
+        }
         player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
 
         // Check rank promotion
         checkRankPromotion(player);
 
-        activeQuest = null;
+        individualQuest = null;
         save(player);
         syncQuestToClient(player);
         return true;
     }
 
-    public void abandonQuest(ServerPlayer player) {
-        if (activeQuest == null) return;
-        GuildQuest q = activeQuest.getQuest();
+    public boolean completeAndClaim(ServerPlayer player) {
+        return completeAndClaimIndividual(player);
+    }
+
+    public void abandonIndividualQuest(ServerPlayer player) {
+        if (individualQuest == null) return;
+        GuildQuest q = individualQuest.getQuest();
         applyPenalty(player, q.penaltyEmeralds(), Component.translatable("message.mushokuguild.reason_abandon").getString());
         failedQuests++;
-        activeQuest = null;
+        individualQuest = null;
+        save(player);
+        syncQuestToClient(player);
+    }
+
+    public void abandonQuest(ServerPlayer player) {
+        abandonIndividualQuest(player);
+    }
+
+    public void failIndividualQuest(ServerPlayer player) {
+        if (individualQuest == null) return;
+        GuildQuest q = individualQuest.getQuest();
+        applyPenalty(player, q.penaltyEmeralds(), Component.translatable("message.mushokuguild.reason_fail").getString());
+        failedQuests++;
+        individualQuest = null;
         save(player);
         syncQuestToClient(player);
     }
 
     public void failQuest(ServerPlayer player) {
-        if (activeQuest == null) return;
-        GuildQuest q = activeQuest.getQuest();
-        applyPenalty(player, q.penaltyEmeralds(), Component.translatable("message.mushokuguild.reason_fail").getString());
-        failedQuests++;
-        activeQuest = null;
-        save(player);
-        syncQuestToClient(player);
+        failIndividualQuest(player);
     }
 
-    private void applyPenalty(ServerPlayer player, int fine, String reason) {
+    public void applyPenalty(ServerPlayer player, int fine, String reason) {
         int paid = deductEmeralds(player, fine);
         int remaining = fine - paid;
         if (remaining > 0) {
@@ -351,19 +457,29 @@ public class PlayerGuildData {
         return total;
     }
 
-    private void checkRankPromotion(ServerPlayer player) {
-        AdventurerRank nextRank = rank.getNext();
-        if (nextRank != null) {
+    public void checkRankPromotion(@Nullable ServerPlayer player) {
+        boolean promoted = false;
+        while (rank.getNext() != null) {
+            AdventurerRank nextRank = rank.getNext();
             int needed = rank.getRequiredQuestsForPromotion();
             int currentCompleted = getPromotionProgress();
             if (currentCompleted >= needed) {
-                rank = nextRank;
-                player.sendSystemMessage(Component.literal("§6========================================"));
-                player.sendSystemMessage(Component.translatable("message.mushokuguild.rank_promoted_title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-                player.sendSystemMessage(Component.translatable("message.mushokuguild.rank_promoted_desc", rank.getFormattedComponent()).withStyle(ChatFormatting.GREEN));
-                player.sendSystemMessage(Component.literal("§6========================================"));
-                player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
+                AdventurerRank previousRank = this.rank;
+                this.rank = nextRank;
+                promoted = true;
+                if (player != null) {
+                    player.sendSystemMessage(Component.literal("§6========================================"));
+                    player.sendSystemMessage(Component.translatable("message.mushokuguild.rank_promoted_title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                    player.sendSystemMessage(Component.translatable("message.mushokuguild.rank_promoted_desc", previousRank.getFormattedComponent(), this.rank.getFormattedComponent()).withStyle(ChatFormatting.GREEN));
+                    player.sendSystemMessage(Component.literal("§6========================================"));
+                    player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
+                }
+            } else {
+                break;
             }
+        }
+        if (promoted && player != null) {
+            save(player);
         }
     }
 
@@ -392,20 +508,22 @@ public class PlayerGuildData {
     }
 
     public void syncQuestToClient(ServerPlayer player) {
-        if (activeQuest == null) {
-            NetworkManager.sendToPlayer(player, new SyncActiveQuestPacket("", "", "", "", 0, 0, 0, 0, false));
+        ActiveGuildQuest q = getActiveQuest(player);
+        if (q == null) {
+            NetworkManager.sendToPlayer(player, new SyncActiveQuestPacket("", "", "", "", 0, 0, 0, 0, false, false));
         } else {
-            GuildQuest q = activeQuest.getQuest();
+            GuildQuest gq = q.getQuest();
             NetworkManager.sendToPlayer(player, new SyncActiveQuestPacket(
-                    q.id(),
-                    q.title(),
-                    q.rank().getLetter(),
-                    q.getFormattedObjective(),
-                    activeQuest.getCurrentProgress(),
-                    q.targetCount(),
-                    activeQuest.getTimeRemainingTicks(),
-                    q.penaltyEmeralds(),
-                    activeQuest.isCompleted()
+                    gq.id(),
+                    gq.title(),
+                    gq.rank().getLetter(),
+                    gq.getFormattedObjective(),
+                    q.getCurrentProgress(),
+                    gq.targetCount(),
+                    q.getTimeRemainingTicks(),
+                    gq.penaltyEmeralds(),
+                    q.isCompleted(),
+                    q.isPartyQuest()
             ));
         }
     }
@@ -425,8 +543,8 @@ public class PlayerGuildData {
         }
         tag.put("completed_by_rank", byRankTag);
 
-        if (activeQuest != null) {
-            tag.put("active_quest", activeQuest.saveToTag());
+        if (individualQuest != null) {
+            tag.put("individual_quest", individualQuest.saveToTag());
         }
         return tag;
     }
@@ -448,10 +566,12 @@ public class PlayerGuildData {
             }
         }
 
-        if (tag.contains("active_quest")) {
-            this.activeQuest = ActiveGuildQuest.loadFromTag(tag.getCompound("active_quest"));
+        if (tag.contains("individual_quest")) {
+            this.individualQuest = ActiveGuildQuest.loadFromTag(tag.getCompound("individual_quest"));
+        } else if (tag.contains("active_quest")) {
+            this.individualQuest = ActiveGuildQuest.loadFromTag(tag.getCompound("active_quest"));
         } else {
-            this.activeQuest = null;
+            this.individualQuest = null;
         }
     }
 }

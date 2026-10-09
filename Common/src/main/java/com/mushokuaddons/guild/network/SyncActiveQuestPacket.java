@@ -15,7 +15,8 @@ public record SyncActiveQuestPacket(
         int targetCount,
         int timeRemainingTicks,
         int penaltyEmeralds,
-        boolean isCompleted
+        boolean isCompleted,
+        boolean isPartyQuest
 ) implements CustomPacketPayload {
     public static final Type<SyncActiveQuestPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("mushokuguild", "sync_active_quest"));
 
@@ -30,6 +31,7 @@ public record SyncActiveQuestPacket(
                 ByteBufCodecs.INT.encode(buf, val.timeRemainingTicks());
                 ByteBufCodecs.INT.encode(buf, val.penaltyEmeralds());
                 ByteBufCodecs.BOOL.encode(buf, val.isCompleted());
+                ByteBufCodecs.BOOL.encode(buf, val.isPartyQuest());
             },
             buf -> new SyncActiveQuestPacket(
                     ByteBufCodecs.STRING_UTF8.decode(buf),
@@ -40,6 +42,7 @@ public record SyncActiveQuestPacket(
                     ByteBufCodecs.INT.decode(buf),
                     ByteBufCodecs.INT.decode(buf),
                     ByteBufCodecs.INT.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf)
             )
     );

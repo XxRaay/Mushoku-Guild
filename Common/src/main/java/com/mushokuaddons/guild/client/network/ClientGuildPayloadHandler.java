@@ -27,5 +27,6 @@ public class ClientGuildPayloadHandler {
         QuestTrackerHud.timeRemainingTicks = packet.timeRemainingTicks();
         QuestTrackerHud.penaltyEmeralds = packet.penaltyEmeralds();
         QuestTrackerHud.isCompleted = packet.isCompleted();
+        QuestTrackerHud.isPartyQuest = packet.isPartyQuest();
     }
 }

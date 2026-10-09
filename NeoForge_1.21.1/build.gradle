@@ -27,6 +27,7 @@ dependencies {
 
     modApi "dev.architectury:architectury-neoforge:${rootProject.architectury_version}"
     modImplementation files("../../MushokuDialogue/NeoForge_1.21.1/build/libs/mushokudialogue-1.0.0.jar")
+    modImplementation files("../../MushokuCurrency/NeoForge_1.21.1/build/libs/mushokucurrency-1.0.0.jar")
 
     // GeckoLib
     modImplementation "software.bernie.geckolib:geckolib-neoforge-${rootProject.minecraft_version}:${rootProject.geckolib_version}"
