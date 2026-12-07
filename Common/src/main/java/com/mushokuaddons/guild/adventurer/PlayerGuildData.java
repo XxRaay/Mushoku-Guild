@@ -410,7 +410,7 @@ public class PlayerGuildData {
     public void abandonIndividualQuest(ServerPlayer player) {
         if (individualQuest == null) return;
         GuildQuest q = individualQuest.getQuest();
-        applyPenalty(player, q.penaltyEmeralds(), Component.translatable("message.mushokuguild.reason_abandon").getString());
+        applyPenalty(player, q.penaltyEmeralds(), Component.translatable("message.mushokuguild.reason_abandon"));
         failedQuests++;
         individualQuest = null;
         save(player);
@@ -424,7 +424,7 @@ public class PlayerGuildData {
     public void failIndividualQuest(ServerPlayer player) {
         if (individualQuest == null) return;
         GuildQuest q = individualQuest.getQuest();
-        applyPenalty(player, q.penaltyEmeralds(), Component.translatable("message.mushokuguild.reason_fail").getString());
+        applyPenalty(player, q.penaltyEmeralds(), Component.translatable("message.mushokuguild.reason_fail"));
         failedQuests++;
         individualQuest = null;
         save(player);
@@ -435,7 +435,7 @@ public class PlayerGuildData {
         failIndividualQuest(player);
     }
 
-    public void applyPenalty(ServerPlayer player, int fine, String reason) {
+    public void applyPenalty(ServerPlayer player, int fine, Component reason) {
         int paid = deductEmeralds(player, fine);
         int remaining = fine - paid;
         if (remaining > 0) {
@@ -445,6 +445,10 @@ public class PlayerGuildData {
             player.sendSystemMessage(Component.translatable("message.mushokuguild.penalty_paid", reason, fine).withStyle(ChatFormatting.RED));
         }
         player.playNotifySound(SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 1.0f, 0.9f);
+    }
+
+    public void applyPenalty(ServerPlayer player, int fine, String reason) {
+        applyPenalty(player, fine, Component.literal(reason));
     }
 
     public int getPromotionProgress() {

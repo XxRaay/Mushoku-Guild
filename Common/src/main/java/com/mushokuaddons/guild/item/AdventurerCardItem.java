@@ -72,7 +72,7 @@ public class AdventurerCardItem extends Item {
             PlayerGuildData guildData = PlayerGuildData.get(serverPlayer);
             GuildParty party = GuildPartyManager.get(serverPlayer.serverLevel()).getPartyByPlayer(serverPlayer.getUUID());
 
-            String partyName = party != null ? party.getName() : Component.translatable("gui.mushokuguild.card.solo").getString();
+            String partyName = party != null ? party.getName() : "";
             List<String> partyMembers = new ArrayList<>();
             if (party != null) {
                 for (UUID memberUuid : party.getMembers()) {

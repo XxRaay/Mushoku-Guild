@@ -33,6 +33,12 @@ dependencies {
     // GeckoLib
     modImplementation "software.bernie.geckolib:geckolib-fabric-${rootProject.minecraft_version}:${rootProject.geckolib_version}"
 
+    // Player Animator (required by MushokuCraft)
+    modImplementation "dev.kosmx.player-anim:player-animation-lib-fabric:${rootProject.player_anim_version}"
+
+    // Trinkets API (required by MushokuCraft)
+    modImplementation "dev.emi:trinkets:${rootProject.trinkets_version}"
+
     // Mushoku Craft
     modImplementation files("${rootProject.projectDir}/../../MushokuCraft/Fabric_1.21.1/build/libs/mushokucraft-${rootProject.mushokucraft_version}.jar")
 }

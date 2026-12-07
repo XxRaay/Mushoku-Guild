@@ -1,0 +1,106 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.1.0). Leave empty to use v<mod_version> from gradle.properties.'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout MushokuGuild
+        uses: actions/checkout@v4
+        with:
+          path: MushokuAddons/MushokuGuild
+
+      - name: Checkout MushokuDialogue
+        uses: actions/checkout@v4
+        with:
+          repository: XxRaay/Mushoku-Dialogue
+          path: MushokuAddons/MushokuDialogue
+
+      - name: Checkout MushokuCurrency
+        uses: actions/checkout@v4
+        with:
+          repository: XxRaay/Mushoku-Currency
+          path: MushokuAddons/MushokuCurrency
+
+      - name: Checkout MushokuCraft
+        uses: actions/checkout@v4
+        with:
+          repository: XxRaay/Mushoku-Craft
+          path: MushokuCraft
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build MushokuDialogue
+        working-directory: MushokuAddons/MushokuDialogue
+        run: |
+          chmod +x gradlew
+          ./gradlew build -Dorg.gradle.java.home="$JAVA_HOME"
+
+      - name: Build MushokuCurrency
+        working-directory: MushokuAddons/MushokuCurrency
+        run: |
+          chmod +x gradlew
+          ./gradlew build -Dorg.gradle.java.home="$JAVA_HOME"
+
+      - name: Build MushokuCraft
+        working-directory: MushokuCraft
+        run: |
+          chmod +x gradlew
+          ./gradlew build -Dorg.gradle.java.home="$JAVA_HOME"
+
+      - name: Build MushokuGuild
+        working-directory: MushokuAddons/MushokuGuild
+        run: |
+          chmod +x gradlew
+          ./gradlew build -Dorg.gradle.java.home="$JAVA_HOME"
+
+      - name: Prepare release artifacts
+        id: meta
+        run: |
+          VERSION=$(grep '^mod_version=' MushokuAddons/MushokuGuild/gradle.properties | cut -d'=' -f2 | tr -d '\r')
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+            if [ -z "$TAG" ]; then
+              TAG="v${VERSION}"
+            fi
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+
+          mkdir -p release
+          cp "MushokuAddons/MushokuGuild/Fabric_1.21.1/build/libs/mushokuguild-${VERSION}.jar" "release/fabric-mushokuguild-${VERSION}.jar"
+          cp "MushokuAddons/MushokuGuild/NeoForge_1.21.1/build/libs/mushokuguild-${VERSION}.jar" "release/neoforge-mushokuguild-${VERSION}.jar"
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Mushoku Guild ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            release/fabric-mushokuguild-${{ steps.meta.outputs.version }}.jar
+            release/neoforge-mushokuguild-${{ steps.meta.outputs.version }}.jar

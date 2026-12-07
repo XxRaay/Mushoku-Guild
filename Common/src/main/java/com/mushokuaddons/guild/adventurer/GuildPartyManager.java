@@ -1,5 +1,6 @@
 package com.mushokuaddons.guild.adventurer;
 
+import com.mushokuaddons.guild.entity.GuildReceptionistEntity;
 import com.mushokuaddons.guild.quest.ActiveGuildQuest;
 import com.mushokuaddons.guild.quest.GuildQuest;
 import com.mushokuaddons.guild.quest.QuestObjectiveType;
@@ -65,7 +66,8 @@ public class GuildPartyManager extends SavedData {
         }
 
         UUID partyId = UUID.randomUUID();
-        GuildParty party = new GuildParty(partyId, name.trim().isEmpty() ? "Отряд " + leader.getGameProfile().getName() : name, leader.getUUID());
+        String defaultName = GuildReceptionistEntity.getDefaultPartyName(leader);
+        GuildParty party = new GuildParty(partyId, name.trim().isEmpty() ? defaultName : name, leader.getUUID());
         parties.put(partyId, party);
         playerPartyMap.put(leader.getUUID(), partyId);
         setDirty();
@@ -289,7 +291,7 @@ public class GuildPartyManager extends SavedData {
 
         GuildQuest q = party.getActiveQuest().getQuest();
         PlayerGuildData leaderData = PlayerGuildData.get(leader);
-        leaderData.applyPenalty(leader, q.penaltyEmeralds(), Component.translatable("message.mushokuguild.reason_abandon").getString());
+        leaderData.applyPenalty(leader, q.penaltyEmeralds(), Component.translatable("message.mushokuguild.reason_abandon"));
         leaderData.incrementFailedQuests();
         leaderData.save(leader);
 
@@ -313,7 +315,7 @@ public class GuildPartyManager extends SavedData {
         ServerPlayer leader = level.getServer().getPlayerList().getPlayer(leaderUuid);
         if (leader != null) {
             PlayerGuildData leaderData = PlayerGuildData.get(leader);
-            leaderData.applyPenalty(leader, q.penaltyEmeralds(), Component.translatable("message.mushokuguild.reason_fail").getString());
+            leaderData.applyPenalty(leader, q.penaltyEmeralds(), Component.translatable("message.mushokuguild.reason_fail"));
             leaderData.incrementFailedQuests();
             leaderData.save(leader);
         } else {

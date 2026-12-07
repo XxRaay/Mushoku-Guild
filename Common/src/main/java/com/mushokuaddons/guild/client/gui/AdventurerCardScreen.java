@@ -82,7 +82,8 @@ public class AdventurerCardScreen extends Screen {
         int infoX = cardX + 18;
         int infoY = cardY + 24;
         graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.adventurer").append("§f§l" + data.playerName()), infoX, infoY, 0xFFFFFFFF, true);
-        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.party").append("§6" + data.partyName()), infoX, infoY + 13, 0xFFE0E0E0, true);
+        Component partyDisplay = data.partyName().isEmpty() ? Component.translatable("gui.mushokuguild.card.solo") : Component.literal(data.partyName());
+        graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.party").append(Component.literal("§6")).append(partyDisplay), infoX, infoY + 13, 0xFFE0E0E0, true);
         graphics.drawString(this.font, Component.translatable("gui.mushokuguild.card.party_rank").append("§e[" + data.effectiveRankLetter() + "]"), infoX, infoY + 26, 0xFFE0E0E0, true);
 
         // Party members

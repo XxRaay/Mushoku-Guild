@@ -14,172 +14,213 @@ public class QuestPool {
         // ===================== RANK F: НОВИЧКИ =====================
         ALL_QUESTS.add(new GuildQuest(
                 "quest_f_herbs", AdventurerRank.F,
-                "Сбор лечебных трав", "Местный лекарь",
-                "Для приготовления мазей от ушибов лекарю требуются свежие лечебные ягоды или травы из окрестного леса.",
-                QuestObjectiveType.GATHER_ITEM, "minecraft:sweet_berries", 10,
-                5, 2, 600
+                "Сбор алхимических васильков", "Лавка травника",
+                "Для базовых алхимических настоев и эликсиров травнику требуются свежие васильки с лугов.",
+                QuestObjectiveType.GATHER_ITEM, "minecraft:cornflower", 8,
+                6, 2, 900
         ));
         ALL_QUESTS.add(new GuildQuest(
                 "quest_f_wood", AdventurerRank.F,
                 "Заготовка хвороста для таверны", "Трактирщик",
-                "Таверне 'Пьяный гоблин' срочно нужны дрова для камина и кухни. Нарубите дубовых брёвен.",
+                "Таверне срочно нужны дрова для камина и кухни. Нарубите дубовых брёвен.",
                 QuestObjectiveType.GATHER_ITEM, "minecraft:oak_log", 16,
-                6, 2, 0
-        ));
-        ALL_QUESTS.add(new GuildQuest(
-                "quest_f_pest", AdventurerRank.F,
-                "Отлов амбарных вредителей", "Староста амбара",
-                "В подвалах зернохранилища расплодились мерзкие чешуйницы. Очистите склад.",
-                QuestObjectiveType.KILL_ENTITY, "minecraft:silverfish", 6,
-                7, 3, 480
+                5, 2, 600
         ));
         ALL_QUESTS.add(new GuildQuest(
                 "quest_f_bread", AdventurerRank.F,
                 "Доставка провизии каравану", "Купеческая гильдия",
                 "Караван снабжения готовится к отправке. Необходима партия свежего хлеба.",
                 QuestObjectiveType.GATHER_ITEM, "minecraft:bread", 12,
-                8, 3, 0
+                6, 3, 600
+        ));
+        ALL_QUESTS.add(new GuildQuest(
+                "quest_f_mana_shards", AdventurerRank.F,
+                "Доставка малых кристаллов маны", "Ученик мага",
+                "Для тренировочных заклинаний и заправки посохов требуются малые кристаллы маны.",
+                QuestObjectiveType.GATHER_ITEM, "mushokucraft:small_mana_crystal", 2,
+                9, 4, 1200
         ));
 
-        // ===================== RANK E - D: СЛАБАЯ ФАУНА И СБОР СЫРЬЯ =====================
-        ALL_QUESTS.add(new GuildQuest(
-                "quest_e_wolves", AdventurerRank.E,
-                "Отстрел бродячих волков", "Пастух деревни",
-                "Стая голодных волков подобралась слишком близко к овечьим загонам. Сократите популяцию хищников.",
-                QuestObjectiveType.KILL_ENTITY, "minecraft:wolf", 5,
-                12, 5, 900
-        ));
+        // ===================== RANK E: НАЧИНАЮЩИЕ =====================
         ALL_QUESTS.add(new GuildQuest(
                 "quest_e_spiders", AdventurerRank.E,
                 "Зачистка паучьих нор на опушке", "Лесник",
                 "Лесные пауки оплели тропы к мельнице липкой паутиной. Истребите тварей.",
                 QuestObjectiveType.KILL_ENTITY, "minecraft:spider", 8,
-                14, 6, 720
+                14, 6, 900
         ));
         ALL_QUESTS.add(new GuildQuest(
                 "quest_e_leather", AdventurerRank.E,
                 "Поставка сыромятной кожи", "Гильдейский кожевник",
                 "Для изготовления ремней и ножен кожевнику требуется партия дублёной кожи.",
                 QuestObjectiveType.GATHER_ITEM, "minecraft:leather", 10,
-                15, 5, 0
+                12, 5, 900
         ));
+        ALL_QUESTS.add(new GuildQuest(
+                "quest_e_arcane_toads", AdventurerRank.E,
+                "Зачистка болот: Магические жабы", "Староста прибрежной деревни",
+                "Насыщенные маной болотные жабы расплодились у переправы и плюются едкой слизью. Сократите их число.",
+                QuestObjectiveType.KILL_ENTITY, "mushokucraft:arcane_toad", 4,
+                18, 8, 1200
+        ));
+
+        // ===================== RANK D: ОБЫЧНЫЕ =====================
         ALL_QUESTS.add(new GuildQuest(
                 "quest_d_zombies", AdventurerRank.D,
                 "Ночной дозор: истребление нежити", "Начальник стражи",
                 "С наступлением сумерек окрестности деревни наводняют бродячие мертвецы. Уничтожьте угрозу.",
                 QuestObjectiveType.KILL_ENTITY, "minecraft:zombie", 12,
-                20, 8, 1200
+                20, 10, 900
         ));
         ALL_QUESTS.add(new GuildQuest(
                 "quest_d_skeletons", AdventurerRank.D,
                 "Устранение скелетов-лучников", "Дозорная башня",
                 "Костяные стрелки обстреливают фермеров из зарослей. Истребите костяных лучников.",
                 QuestObjectiveType.KILL_ENTITY, "minecraft:skeleton", 10,
-                22, 9, 1000
+                24, 12, 900
         ));
         ALL_QUESTS.add(new GuildQuest(
-                "quest_d_iron", AdventurerRank.D,
-                "Добыча необработанного железа", "Кузнец гильдии",
-                "Кузнице требуется железная руда для ковки снаряжения начинающим авантюристам.",
-                QuestObjectiveType.GATHER_ITEM, "minecraft:raw_iron", 20,
-                25, 10, 0
+                "quest_d_mage_meat", AdventurerRank.D,
+                "Заказ разделочной: Мясо магических зверей", "Шеф-повар гильдии",
+                "Используйте охотничий нож на тушах поверженных монстров и доставьте мясо магических зверей.",
+                QuestObjectiveType.GATHER_ITEM, "mushokucraft:mage_meat", 6,
+                26, 12, 0
+        ));
+        ALL_QUESTS.add(new GuildQuest(
+                "quest_d_toad_core", AdventurerRank.D,
+                "Катализатор магии: Ядро магической жабы", "Магический верстак",
+                "Разделайте туши магических жаб охотничьим ножом и добудьте целое магическое ядро.",
+                QuestObjectiveType.GATHER_ITEM, "mushokucraft:arcane_toad_core", 1,
+                30, 14, 0
         ));
 
-        // ===================== RANK C - B: ОПЫТНЫЕ ВЕТЕРАНЫ, ОХОТА НА СРЕДНИХ МОНСТРОВ =====================
-        ALL_QUESTS.add(new GuildQuest(
-                "quest_c_cave_spiders", AdventurerRank.C,
-                "Зачистка заброшенного штрека", "Горняцкая артель",
-                "Ядовитые пещерные пауки захватили нижний горизонт шахты. Очистите штольни.",
-                QuestObjectiveType.KILL_ENTITY, "minecraft:cave_spider", 12,
-                35, 15, 1200
-        ));
-        ALL_QUESTS.add(new GuildQuest(
-                "quest_c_creepers", AdventurerRank.C,
-                "Устранение ползучих взрывников", "Гильдия инженеров",
-                "Криперы подрывают каменные мосты и укрепления дорог. Ликвидируйте пороховых тварей.",
-                QuestObjectiveType.KILL_ENTITY, "minecraft:creeper", 10,
-                40, 18, 900
-        ));
+        // ===================== RANK C: ОПЫТНЫЕ =====================
         ALL_QUESTS.add(new GuildQuest(
                 "quest_c_sabertooth", AdventurerRank.C,
                 "Охота на саблезубых волков", "Охотничья гильдия",
-                "Свирепые саблезубые волки спустились с предгорий. Опытным ветеранам поручается устранить стаю.",
-                QuestObjectiveType.KILL_ENTITY, "mushokucraft:sabertooth_wolf", 6,
-                45, 20, 1500
+                "Свирепые саблезубые волки спустились с предгорий. Опытным авантюристам поручается устранить стаю.",
+                QuestObjectiveType.KILL_ENTITY, "mushokucraft:sabertooth_wolf", 5,
+                45, 22, 1500
         ));
         ALL_QUESTS.add(new GuildQuest(
-                "quest_b_endermen", AdventurerRank.B,
-                "Охота на странников бездны", "Коллегия архимагов",
-                "Странники Края искажают пространственные потоки. Добудьте жемчуг и устраните сущностей.",
-                QuestObjectiveType.KILL_ENTITY, "minecraft:enderman", 6,
-                55, 25, 1200
+                "quest_c_sabertooth_leather", AdventurerRank.C,
+                "Заказ бронника: Шкуры саблезубых волков", "Мастер-бронник",
+                "Для пошива лёгкой боевой брони требуются прочные шкуры саблезубых волков.",
+                QuestObjectiveType.GATHER_ITEM, "mushokucraft:sabertooth_leather", 4,
+                42, 20, 0
         ));
         ALL_QUESTS.add(new GuildQuest(
-                "quest_b_witches", AdventurerRank.B,
-                "Ликвидация шабаша болотных ведьм", "Совет старейшин",
-                "Ведьмы с черных болот отравляют грунтовые колодцы ядовитыми варевами. Найдите и уничтожьте ведьм.",
-                QuestObjectiveType.KILL_ENTITY, "minecraft:witch", 5,
-                60, 30, 1500
+                "quest_c_ents", AdventurerRank.C,
+                "Лесная стража: Взбесившиеся энты", "Лесное братство",
+                "Древние лесные энты сбивают путников с троп и крушат лесопилки. Усмирите порождения чащи.",
+                QuestObjectiveType.KILL_ENTITY, "mushokucraft:ent", 4,
+                52, 25, 1500
         ));
         ALL_QUESTS.add(new GuildQuest(
-                "quest_b_pillagers", AdventurerRank.B,
-                "Разгром передового отряда разбойников", "Капитан каравана",
-                "Разбойники с арбалетами устроили засаду на тракте. Перебейте передовой патруль разбойников.",
-                QuestObjectiveType.KILL_ENTITY, "minecraft:pillager", 10,
-                65, 30, 1800
-        ));
-
-        // ===================== RANK A: ЭЛИТА, ОПАСНЫЕ ТВАРИ, ГЛУБОКИЕ РЕЙДЫ =====================
-        ALL_QUESTS.add(new GuildQuest(
-                "quest_a_blazes", AdventurerRank.A,
-                "Глубокий рейд в Адскую Цитадель: Ифриты", "Орден Святого Огня",
-                "Экспедиция в преисподнюю требует нейтрализации пламенных элементалей в чертогах адской крепости.",
-                QuestObjectiveType.KILL_ENTITY, "minecraft:blaze", 16,
-                90, 45, 1800
-        ));
-        ALL_QUESTS.add(new GuildQuest(
-                "quest_a_wither_skeletons", AdventurerRank.A,
-                "Пепельные стражи Багровой бездны", "Королевская канцелярия",
-                "Элитному отряду поручается устранение элитной гвардии иссушающих рыцарей древней цитадели.",
-                QuestObjectiveType.KILL_ENTITY, "minecraft:wither_skeleton", 12,
-                110, 50, 1800
-        ));
-        ALL_QUESTS.add(new GuildQuest(
-                "quest_a_ravager", AdventurerRank.A,
-                "Устранение Осадного Зверя (Разорителя)", "Оборона гарнизона",
-                "Громадный боевой зверь разбойников крушит внешние палисады. Ликвидируйте чудовище.",
-                QuestObjectiveType.KILL_ENTITY, "minecraft:ravager", 2,
-                130, 60, 1500
-        ));
-        ALL_QUESTS.add(new GuildQuest(
-                "quest_a_guardian", AdventurerRank.A,
-                "Исследование Затонувшего Храма: Древний Страж", "Экспедиционный корпус",
-                "Глубоководный монумент охраняется циклопическим Древним Стражем. Устраните левиафана глубин.",
-                QuestObjectiveType.KILL_ENTITY, "minecraft:elder_guardian", 1,
-                150, 75, 2400
+                "quest_c_medium_crystals", AdventurerRank.C,
+                "Снабжение Университета Раноа: Средние кристаллы", "Университет магии Раноа",
+                "Исследовательскому крылу требуются средние кристаллы маны для практических кругов.",
+                QuestObjectiveType.GATHER_ITEM, "mushokucraft:medium_mana_crystal", 2,
+                40, 18, 0
         ));
 
-        // ===================== RANK S & SS: ЛЕГЕНДЫ, ЛАБИРИНТЫ, НАЦИОНАЛЬНЫЕ БЕДСТВИЯ =====================
+        // ===================== RANK B: ВЕТЕРАНЫ =====================
         ALL_QUESTS.add(new GuildQuest(
-                "quest_s_wither", AdventurerRank.S,
-                "Устранение Бедствия: Трехглавый Владыка Праха", "Верховный Совет Королевства",
-                "Легендарный контракт ранга S. Призванный темный колосс обращает в прах целые провинции. Уничтожьте Иссушителя!",
-                QuestObjectiveType.KILL_ENTITY, "minecraft:wither", 1,
-                300, 150, 3600
+                "quest_b_rift_stalkers", AdventurerRank.B,
+                "Разведка Лабиринта Телепортации: Ловчие разлома", "Гильдия исследователей лабиринтов",
+                "Пространственные ловчие разлома атакуют разведгруппы в Лабиринте Телепортации. Зачистите сектор.",
+                QuestObjectiveType.KILL_ENTITY, "mushokucraft:rift_stalker", 5,
+                75, 38, 1800
         ));
         ALL_QUESTS.add(new GuildQuest(
-                "quest_s_warden", AdventurerRank.S,
-                "Зачистка Лабиринта Глубин: Хранитель Древнего Города", "Гильдия Исследователей Бездны",
-                "В недрах тектонического разлома пробудился слепой титан скалка. Сразите ужас глубин.",
-                QuestObjectiveType.KILL_ENTITY, "minecraft:warden", 1,
-                350, 180, 3600
+                "quest_b_seal_weavers", AdventurerRank.B,
+                "Авангард Лабиринта Барьеров: Плетущие печати", "Орден магических барьеров",
+                "Плетущие печати возводят смертоносные барьерные ловушки в залах лабиринта. Уничтожьте заклинателей.",
+                QuestObjectiveType.KILL_ENTITY, "mushokucraft:seal_weaver", 5,
+                80, 40, 1800
         ));
         ALL_QUESTS.add(new GuildQuest(
-                "quest_ss_dragon", AdventurerRank.SS,
-                "Бедствие Национального Масштаба: Владыка Края", "Императорский Двор",
-                "Контракт высшего ранга SS. Освободите пространственный разлом от первородного Дракона Края. Задача эпического масштаба.",
-                QuestObjectiveType.KILL_ENTITY, "minecraft:ender_dragon", 1,
-                1000, 500, 7200
+                "quest_b_ent_core", AdventurerRank.B,
+                "Сердцевина древней рощи: Ядро энта", "Алхимическая коллегия",
+                "Для высокоранговых эликсиров и ремесла требуется редкое ядро древнего энта.",
+                QuestObjectiveType.GATHER_ITEM, "mushokucraft:ent_core", 1,
+                85, 40, 0
+        ));
+        ALL_QUESTS.add(new GuildQuest(
+                "quest_b_kekkai_shards", AdventurerRank.B,
+                "Изучение кеккай: Осколки барьерных кристаллов", "Исследователь барьеров",
+                "Добудьте осколки кристаллов кеккай из Лабиринта Барьеров для расшифровки древних свитков.",
+                QuestObjectiveType.GATHER_ITEM, "mushokucraft:kekkai_crystal_shard", 6,
+                72, 35, 0
+        ));
+
+        // ===================== RANK A: ЭЛИТА =====================
+        ALL_QUESTS.add(new GuildQuest(
+                "quest_a_warp_sentinels", AdventurerRank.A,
+                "Глубины Лабиринта Телепортации: Стражи искривления", "Экспедиционный корпус",
+                "Тяжелобронированные стражи искривления перекрыли проход к сердцевине Лабиринта Телепортации. Пробейте оборону.",
+                QuestObjectiveType.KILL_ENTITY, "mushokucraft:warp_sentinel", 5,
+                130, 65, 2400
+        ));
+        ALL_QUESTS.add(new GuildQuest(
+                "quest_a_living_aegis", AdventurerRank.A,
+                "Штурм бастиона: Живые эгиды", "Совет элитных авантюристов",
+                "Ожившие рунические щиты Живой эгиды крушат штурмовые отряды в Лабиринте Барьеров. Устраните стражей.",
+                QuestObjectiveType.KILL_ENTITY, "mushokucraft:living_aegis", 4,
+                145, 70, 2400
+        ));
+        ALL_QUESTS.add(new GuildQuest(
+                "quest_a_manatite_scales", AdventurerRank.A,
+                "Кузня манатита: Чешуя гидры", "Королевский кузнец",
+                "Для ковки легендарного снаряжения требуется манатитовая чешуя из недр Лабиринта Телепортации.",
+                QuestObjectiveType.GATHER_ITEM, "mushokucraft:manatite_scale", 6,
+                135, 65, 0
+        ));
+        ALL_QUESTS.add(new GuildQuest(
+                "quest_a_rift_core", AdventurerRank.A,
+                "Реликвия разлома: Ядро ловчего разлома", "Коллегия архимагов",
+                "Добудьте пространственное ядро ловчего разлома для стабилизации телепортационных кругов.",
+                QuestObjectiveType.GATHER_ITEM, "mushokucraft:rift_stalker_core", 1,
+                160, 80, 0
+        ));
+
+        // ===================== RANK S: ЛЕГЕНДЫ =====================
+        ALL_QUESTS.add(new GuildQuest(
+                "quest_s_manatite_hydra", AdventurerRank.S,
+                "Владыка Лабиринта Телепортации: Манатитовая гидра", "Верховный Совет Королевства",
+                "Легендарный контракт ранга S. Многоглавая Манатитовая гидра преградила путь к сокровищнице лабиринта. Сразите чудовище!",
+                QuestObjectiveType.KILL_ENTITY, "mushokucraft:manatite_hydra", 1,
+                320, 160, 3600
+        ));
+        ALL_QUESTS.add(new GuildQuest(
+                "quest_s_bastion_archon", AdventurerRank.S,
+                "Хранитель Лабиринта Барьеров: Архонт бастиона", "Гильдия покорителей лабиринтов",
+                "Легендарный контракт ранга S. Несокрушимый Архонт бастиона удерживает древнюю цитадель. Прорвите его защиту и одолейте босса!",
+                QuestObjectiveType.KILL_ENTITY, "mushokucraft:bastion_archon", 1,
+                350, 175, 3600
+        ));
+        ALL_QUESTS.add(new GuildQuest(
+                "quest_s_archon_core", AdventurerRank.S,
+                "Королевский арканум: Ядро Архонта бастиона", "Королевская канцелярия",
+                "Добудьте верховное ядро Архонта бастиона — величайший катализатор защитной магии.",
+                QuestObjectiveType.GATHER_ITEM, "mushokucraft:bastion_archon_core", 1,
+                380, 180, 0
+        ));
+
+        // ===================== RANK SS: МИФИЧЕСКИЕ =====================
+        ALL_QUESTS.add(new GuildQuest(
+                "quest_ss_red_dragon", AdventurerRank.SS,
+                "Бедствие Красного Зуба: Повелитель Красных Драконов", "Императорский Двор",
+                "Контракт высшего ранга SS. Свирепый Красный дракон сжёг целые караваны на горных перевалах. Свершите легендарный подвиг!",
+                QuestObjectiveType.KILL_ENTITY, "mushokucraft:red_dragon", 1,
+                900, 450, 3600
+        ));
+        ALL_QUESTS.add(new GuildQuest(
+                "quest_ss_red_dragon_scales", AdventurerRank.SS,
+                "Императорская сокровищница: Чешуя Красного дракона", "Верховный мастер-оружейник",
+                "Контракт ранга SS. Доставьте огнеупорную чешую Красного дракона для создания доспехов императорской гвардии.",
+                QuestObjectiveType.GATHER_ITEM, "mushokucraft:red_dragon_scale", 4,
+                800, 350, 0
         ));
     }
 

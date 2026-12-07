@@ -69,8 +69,8 @@
 ```
 
 Готовые файлы:
-- `Fabric_1.21.1/build/libs/mushokuguild-fabric-1.0.0.jar`
-- `NeoForge_1.21.1/build/libs/mushokuguild-neoforge-1.0.0.jar`
+- `Fabric_1.21.1/build/libs/mushokuguild-1.1.0.jar`
+- `NeoForge_1.21.1/build/libs/mushokuguild-1.1.0.jar`
 
 ---
 

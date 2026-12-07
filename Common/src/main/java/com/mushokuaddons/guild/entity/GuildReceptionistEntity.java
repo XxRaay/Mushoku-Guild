@@ -204,8 +204,8 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
 
         builder.node("main_menu", n -> {
             n.speaker(Component.translatable("entity.mushokuguild.guild_receptionist"));
-            String partyInfo = party != null ?
-                    Component.translatable("dialogue.mushokuguild.party_badge", party.getName(), effectiveRank.getLetter()).getString() : "";
+            Component partyInfo = party != null ?
+                    Component.translatable("dialogue.mushokuguild.party_badge", party.getName(), effectiveRank.getLetter()) : Component.empty();
             n.text(Component.translatable("dialogue.mushokuguild.main_menu", player.getGameProfile().getName(), partyInfo));
 
             boolean hasParty = party != null;
@@ -233,7 +233,7 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
                     }
                 } else {
                     if (partyQuest.isCompleted()) {
-                        String leaderName = "Лидер";
+                        String leaderName = isRussian(player) ? "Лидер" : "Leader";
                         ServerPlayer leaderPlayer = player.server.getPlayerList().getPlayer(party.getLeaderId());
                         if (leaderPlayer != null) {
                             leaderName = leaderPlayer.getGameProfile().getName();
@@ -461,7 +461,7 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
                     // Rename party option
                     n.choice("rename_party", c -> c
                             .text(Component.translatable("dialogue.mushokuguild.rename_party"))
-                            .action(ChoiceAction.goTo("party_rename_menu")));
+                            .action(ChoiceAction.goTo("party_rename_input")));
 
                     // List candidates to invite: strictly players who are nearby (standing in/around the guild hall, within 16 blocks of the receptionist)
                     double maxDistSq = 256.0;
@@ -507,63 +507,19 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
                     .action(ChoiceAction.goTo("main_menu")));
         });
 
-        // Party Rename submenu
-        builder.node("party_rename_menu", n -> {
-            n.speaker(Component.translatable("entity.mushokuguild.guild_receptionist"));
-            n.text(Component.translatable("dialogue.mushokuguild.party_rename_intro"));
-
-            // Option to type custom name
-            n.choice("custom_rename", c -> c
-                    .text(Component.translatable("dialogue.mushokuguild.party_rename_custom_choice"))
-                    .action(ChoiceAction.goTo("party_rename_custom_input")));
-
-            String[] presets = new String[]{
-                    "Тупик",
-                    "Клыки чёрного волка",
-                    "Серебряный рассвет",
-                    "Слепящий луч",
-                    "Всадники шторма",
-                    "Крылья феникса",
-                    "Искатели лабиринта",
-                    "Северный ветер"
-            };
-
-            for (String preset : presets) {
-                n.choice("preset_" + Math.abs(preset.hashCode()), c -> c
-                        .text(Component.literal("§6❖ §f" + preset))
-                        .action(ChoiceAction.run((sp, ctx) -> {
-                            partyManager.renameParty(sp, preset);
-                            com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
-                        })));
-            }
-
-            // Option to reset name to default leader's name
-            String defaultName = "Отряд " + player.getGameProfile().getName();
-            n.choice("reset_default_name", c -> c
-                    .text(Component.literal("§7❖ " + defaultName))
-                    .action(ChoiceAction.run((sp, ctx) -> {
-                        partyManager.renameParty(sp, defaultName);
-                        com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
-                    })));
-
-            n.choice("back_party", c -> c
-                    .text(Component.translatable("dialogue.mushokuguild.back"))
-                    .action(ChoiceAction.goTo("party_menu")));
-        });
-
         // Party Creation with Custom Name input
         builder.node("party_create_input", n -> {
             n.speaker(Component.translatable("entity.mushokuguild.guild_receptionist"));
             n.text(Component.translatable("dialogue.mushokuguild.party_create_intro"));
             n.input(Component.translatable("dialogue.mushokuguild.party_name_input_hint"),
-                    "Отряд " + player.getGameProfile().getName(), 28);
+                    getDefaultPartyName(player), 28);
 
             n.choice("confirm_create", c -> c
                     .text(Component.translatable("dialogue.mushokuguild.party_create_confirm"))
                     .action(ChoiceAction.run((sp, ctx) -> {
                         String name = ctx.input().trim();
                         if (name.isEmpty()) {
-                            name = "Отряд " + sp.getGameProfile().getName();
+                            name = getDefaultPartyName(sp);
                         }
                         partyManager.createParty(sp, name);
                         com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
@@ -575,10 +531,10 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
         });
 
         // Party Rename with Custom Name input
-        builder.node("party_rename_custom_input", n -> {
+        builder.node("party_rename_input", n -> {
             n.speaker(Component.translatable("entity.mushokuguild.guild_receptionist"));
             n.text(Component.translatable("dialogue.mushokuguild.party_rename_custom_intro"));
-            String initial = party != null ? party.getName() : "Отряд " + player.getGameProfile().getName();
+            String initial = party != null ? party.getName() : getDefaultPartyName(player);
             n.input(Component.translatable("dialogue.mushokuguild.party_name_input_hint"), initial, 28);
 
             n.choice("confirm_rename", c -> c
@@ -591,9 +547,9 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
                         com.mushokuaddons.dialogue.manager.DialogueManager.openDialogue(sp, getDialogueTree(sp), this);
                     })));
 
-            n.choice("back_rename", c -> c
+            n.choice("back_party", c -> c
                     .text(Component.translatable("dialogue.mushokuguild.back"))
-                    .action(ChoiceAction.goTo("party_rename_menu")));
+                    .action(ChoiceAction.goTo("party_menu")));
         });
 
         // Currency Exchange submenu
@@ -696,5 +652,22 @@ public class GuildReceptionistEntity extends PathfinderMob implements IDialogueH
             }
         }
         return null;
+    }
+
+    public static boolean isRussian(@Nullable ServerPlayer player) {
+        if (player == null) return false;
+        try {
+            var clientInfo = player.clientInformation();
+            if (clientInfo != null && clientInfo.language() != null) {
+                return clientInfo.language().toLowerCase().startsWith("ru");
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    public static String getDefaultPartyName(ServerPlayer player) {
+        String playerName = player.getGameProfile().getName();
+        return isRussian(player) ? "Отряд " + playerName : "Party " + playerName;
     }
 }

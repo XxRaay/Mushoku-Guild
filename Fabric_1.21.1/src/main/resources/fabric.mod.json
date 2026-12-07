@@ -27,6 +27,6 @@
     "mushokudialogue": "*"
   },
   "suggests": {
-    "mushokucraft": ">=0.5.0"
+    "mushokucraft": ">=0.6.0"
   }
 }
